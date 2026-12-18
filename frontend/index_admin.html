@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditSmart — Espace Administrateur</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              900: '#0b192c',
+              800: '#13294b',
+              700: '#1e3a5f',
+              100: '#e8eef5',
+              50: '#f4f7fa'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bank-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barre supérieure -->
+  <header class="bg-bank-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="h-20 px-4 sm:px-7 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <button onclick="toggleSidebarMobile()" class="lg:hidden p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center font-bold text-base text-amber-300 shrink-0">
+          AD
+        </div>
+
+        <div class="truncate">
+          <p class="text-base sm:text-lg font-bold text-white truncate leading-snug">
+            Bienvenue, <span id="user-name">Administrateur Système</span>
+            <span class="hidden sm:inline font-normal text-sm text-amber-300 ml-1">· <span id="user-role-label">Administrateur</span></span>
+          </p>
+          <p class="text-xs text-slate-300 truncate sm:hidden" id="user-role-mobile">Administrateur</p>
+          <p class="hidden sm:block text-xs text-slate-400">CreditSmart · Comptes, paramètres, journal, dossiers &amp; messagerie</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="relative">
+          <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200 transition" aria-label="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-40">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Notifications</span>
+              <button onclick="clearNotifs()" class="text-[11px] text-bank-700 hover:underline font-medium">Tout marquer lu</button>
+            </div>
+            <ul id="notif-list" class="space-y-2 text-xs"></ul>
+          </div>
+        </div>
+
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-rose-500/20 hover:text-rose-200 border border-white/10 text-xs font-semibold transition">
+          <span>Déconnexion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Corps -->
+  <div class="flex-1 flex relative">
+
+    <!-- Sidebar gauche -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-20 z-20 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="space-y-1.5">
+        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Navigation Administrateur</p>
+
+        <button id="nav-comptes" onclick="switchTab('comptes')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-5-3.87M9 20H4v-2a4 4 0 015-3.87m8-6.13a4 4 0 11-8 0 4 4 0 018 0zm6 2a3 3 0 11-6 0 3 3 0 016 0zM7 10a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Comptes &amp; Rôles</span>
+        </button>
+
+        <button id="nav-parametres" onclick="switchTab('parametres')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Paramètres</span>
+        </button>
+
+        <button id="nav-journal" onclick="switchTab('journal')" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Journal</span>
+          </span>
+          <span id="journal-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-bank-100 text-bank-800">0</span>
+        </button>
+
+        <button id="nav-dossiers" onclick="switchTab('dossiers')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>État des dossiers</span>
+        </button>
+
+        <button id="nav-messages" onclick="switchTab('messages')" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Messagerie</span>
+          </span>
+          <span id="msg-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-bank-50 border border-slate-200/80 space-y-1.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-xs font-bold text-bank-900">Audit &amp; Config CreditSmart</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-relaxed">
+          Comptes, règles TE, durées recommandées, types de crédit et journal à la minute.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+      <!-- ==================== ONGLET 1 : COMPTES, RÔLES & MOTS DE PASSE ==================== -->
+      <section id="tab-comptes" class="space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Administration des comptes, rôles &amp; mots de passe</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Créez les comptes, attribuez rôle et mot de passe, inspectez un compte et suivez ses opérations</p>
+        </div>
+
+        <!-- KPI Comptes & Activité -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3.5">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Comptes total</p>
+            <p id="kpi-acc-total" class="text-xl font-bold text-bank-900 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Agents clientèle</p>
+            <p id="kpi-acc-agents" class="text-xl font-bold text-bank-800 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Analystes</p>
+            <p id="kpi-acc-analystes" class="text-xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Chefs de service</p>
+            <p id="kpi-acc-chefs" class="text-xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Opérations journalisées</p>
+            <p id="kpi-journal-count" class="text-xl font-bold text-bank-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Formulaire création compte -->
+          <form id="form-create-account" onsubmit="createAccount(event)" class="lg:col-span-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 self-start">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-bank-900">Créer un compte</h2>
+              <p class="text-[11px] text-slate-400">Attribuez le rôle et le mot de passe</p>
+            </div>
+
+            <div>
+              <label for="acc-nom" class="block text-xs font-semibold text-slate-700 mb-1">Nom complet *</label>
+              <input id="acc-nom" type="text" required placeholder="Ex. Mbemba Grace" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="acc-email" class="block text-xs font-semibold text-slate-700 mb-1">Email / Identifiant *</label>
+              <input id="acc-email" type="email" required placeholder="grace.mbemba@banque.cg" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="acc-role" class="block text-xs font-semibold text-slate-700 mb-1">Rôle *</label>
+              <select id="acc-role" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="agent_client">Agent clientèle (agent_client)</option>
+                <option value="analystes">Analyste crédit (analystes)</option>
+                <option value="chef_service">Chef de service (chef_service)</option>
+                <option value="admin">Administrateur (admin)</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="acc-password" class="block text-xs font-semibold text-slate-700 mb-1">Mot de passe attribué *</label>
+              <input id="acc-password" type="password" required minlength="4" placeholder="Mot de passe initial..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="acc-fonction" class="block text-xs font-semibold text-slate-700 mb-1">Fonction / Poste</label>
+              <input id="acc-fonction" type="text" placeholder="Ex. Chargée de clientèle" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold transition">
+              Créer le compte
+            </button>
+          </form>
+
+          <!-- Liste des comptes + suivi des opérations -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-bank-50/60">
+              <h2 class="text-sm font-bold text-bank-900">Comptes &amp; suivi des opérations</h2>
+              <select id="filter-acc-role" onchange="renderAccounts()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous les rôles</option>
+                <option value="agent_client">Agent clientèle</option>
+                <option value="analystes">Analyste crédit</option>
+                <option value="chef_service">Chef de service</option>
+                <option value="admin">Administrateur</option>
+              </select>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                    <th class="py-3 px-4">Compte</th>
+                    <th class="py-3 px-4">Rôle</th>
+                    <th class="py-3 px-4">Dernière opération</th>
+                    <th class="py-3 px-4">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 2 : PARAMÈTRES DE L'APPLICATION ==================== -->
+      <section id="tab-parametres" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Paramètres de l'application CreditSmart</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Définissez le seuil d'endettement (TE), les durées recommandées et les types de crédit</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Règles prudentielles TE & Durée recommandée -->
+          <form id="form-global-params" onsubmit="saveGlobalParams(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 self-start">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-bank-900">Règles TE &amp; Durée recommandée</h2>
+              <p class="text-[11px] text-slate-400">Paramètres globaux d'évaluation et de conseil</p>
+            </div>
+
+            <div>
+              <label for="param-te-max" class="block text-xs font-semibold text-slate-700 mb-1">Taux d'endettement (TE) maximum autorisé (%) *</label>
+              <input id="param-te-max" type="number" step="0.5" min="5" max="80" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="param-duree-reco" class="block text-xs font-semibold text-slate-700 mb-1">Durée recommandée par défaut (mois) *</label>
+              <input id="param-duree-reco" type="number" min="1" max="360" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="param-rav-min" class="block text-xs font-semibold text-slate-700 mb-1">Reste à vivre minimum conseillé (FCFA)</label>
+              <input id="param-rav-min" type="number" min="0" step="5000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="param-score-min" class="block text-xs font-semibold text-slate-700 mb-1">Score minimum favorable (/100)</label>
+              <input id="param-score-min" type="number" min="0" max="100" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold transition">
+              Enregistrer les paramètres
+            </button>
+          </form>
+
+          <!-- Enregistrement & gestion des types de crédit -->
+          <div class="lg:col-span-7 space-y-6">
+            <form id="form-credit-type" onsubmit="addCreditType(event)" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+              <div class="border-b border-slate-100 pb-2.5">
+                <h2 class="text-sm font-bold text-bank-900">Enregistrer un type de crédit</h2>
+                <p class="text-[11px] text-slate-400">Ajoutez un produit avec sa durée recommandée et son taux indicatif</p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="sm:col-span-1">
+                  <label for="credit-nom" class="block text-xs font-semibold text-slate-700 mb-1">Nom du crédit *</label>
+                  <input id="credit-nom" type="text" required placeholder="Ex. Crédit Scolaire" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+                </div>
+
+                <div>
+                  <label for="credit-duree" class="block text-xs font-semibold text-slate-700 mb-1">Durée rec. (mois) *</label>
+                  <input id="credit-duree" type="number" min="1" max="360" required placeholder="12" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+                </div>
+
+                <div>
+                  <label for="credit-taux" class="block text-xs font-semibold text-slate-700 mb-1">Taux annuel (%)</label>
+                  <input id="credit-taux" type="number" step="0.1" min="0" max="50" placeholder="8.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+                  Ajouter le type de crédit
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="p-4 border-b border-slate-100 bg-bank-50/60">
+                <h2 class="text-sm font-bold text-bank-900">Types de crédit enregistrés</h2>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                      <th class="py-3 px-4">Type de crédit</th>
+                      <th class="py-3 px-4">Durée rec.</th>
+                      <th class="py-3 px-4">Taux</th>
+                      <th class="py-3 px-4">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="credit-types-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 3 : JOURNAL HORODATÉ DES OPÉRATIONS ==================== -->
+      <section id="tab-journal" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Journal d'activité &amp; d'audit</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Enregistrement de chaque action effectuée par chaque compte à la date, l'heure et la minute exactes</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="filter-journal-account" onchange="renderJournal()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+              <option value="ALL">Tous les comptes</option>
+            </select>
+            <button type="button" onclick="clearJournal()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50">
+              Vider le journal
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Date · Heure:Minute</th>
+                  <th class="py-3 px-4">Compte (Auteur / Cible)</th>
+                  <th class="py-3 px-4">Opération effectuée</th>
+                </tr>
+              </thead>
+              <tbody id="journal-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 4 : ÉTAT GLOBAL DES DOSSIERS ==================== -->
+      <section id="tab-dossiers" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Supervision globale des dossiers</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Vue d'ensemble des demandes, scores et décisions enregistrées</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Réf / Client</th>
+                  <th class="py-3 px-4">Produit &amp; Montant</th>
+                  <th class="py-3 px-4">Score &amp; Risque</th>
+                  <th class="py-3 px-4">Décision</th>
+                </tr>
+              </thead>
+              <tbody id="admin-dossiers-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 5 : MESSAGERIE INTERNE ==================== -->
+      <section id="tab-messages" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Messagerie interne</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Envoyez un message à n'importe quel compte de l'application</p>
+          </div>
+          <span id="directory-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-bank-800 border border-slate-200 self-start sm:self-auto">
+            0 compte disponible
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form id="form-mail-message" onsubmit="sendInternalMessage(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 self-start">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-bank-900">Nouveau message</h2>
+              <span class="text-[11px] text-slate-400">Messagerie CreditSmart</span>
+            </div>
+
+            <div>
+              <label for="msg-recipient" class="block text-xs font-semibold text-slate-700 mb-1">À (Destinataire) *</label>
+              <select id="msg-recipient" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label for="msg-dossier" class="block text-xs font-semibold text-slate-700 mb-1">Dossier lié (optionnel)</label>
+              <select id="msg-dossier" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="">Aucun dossier lié</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="msg-objet" class="block text-xs font-semibold text-slate-700 mb-1">Objet *</label>
+              <input id="msg-objet" type="text" required placeholder="Objet du message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="msg-contenu" class="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
+              <textarea id="msg-contenu" rows="5" required placeholder="Rédigez votre message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="reset" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                Effacer
+              </button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold transition">
+                Envoyer
+              </button>
+            </div>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-bank-50/60">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-bank-900">Messages envoyés</h2>
+                <span id="thread-count" class="text-xs text-slate-500">(0)</span>
+              </div>
+              <select id="filter-msg-recipient" onchange="renderInternalMessages()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous les destinataires</option>
+              </select>
+            </div>
+
+            <div id="mail-messages-list" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALE DÉTAILS D'UN COMPTE ==================== -->
+  <div id="modal-account-info" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-bank-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-amber-300 font-semibold">Fiche Compte · Administration</p>
+          <h3 id="acc-modal-title" class="text-base font-bold">Informations du compte</h3>
+        </div>
+        <button onclick="closeAccountModal()" class="text-slate-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div id="acc-modal-body" class="p-6 space-y-4 text-xs sm:text-sm max-h-[75vh] overflow-y-auto"></div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end">
+        <button type="button" onclick="closeAccountModal()" class="px-4 py-2 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const activeUser = typeof requireRole === 'function' ? requireRole(['admin']) : null;
+
+    const ACCOUNTS_STORAGE_KEY = 'creditsmart_users';
+    const JOURNAL_STORAGE_KEY = 'creditsmart_audit_journal_v1';
+    const SETTINGS_STORAGE_KEY = 'creditsmart_app_settings_v1';
+    const MAIL_STORAGE_KEY = 'creditsmart_internal_mail_v1';
+
+    let demandes = [];
+    let notifications = [];
+    let mailMessages = [];
+    let appAccounts = [];
+    let auditJournal = [];
+    let appSettings = {
+      teMax: 33,
+      dureeRecommandee: 24,
+      ravMin: 100000,
+      scoreMin: 60,
+      creditTypes: [
+        { id: 'cr-conso', nom: 'Crédit Consommation', duree: 24, taux: 9.5 },
+        { id: 'cr-immo', nom: 'Crédit Immobilier', duree: 120, taux: 7.2 },
+        { id: 'cr-equip', nom: 'Crédit Équipement', duree: 36, taux: 8.8 }
+      ]
+    };
+    let expandedMessageId = null;
+
+    function formatExactMinuteTimestamp(dateObj = new Date()) {
+      const pad = n => String(n).padStart(2, '0');
+      const jour = pad(dateObj.getDate());
+      const mois = pad(dateObj.getMonth() + 1);
+      const annee = dateObj.getFullYear();
+      const heures = pad(dateObj.getHours());
+      const minutes = pad(dateObj.getMinutes());
+      return `${jour}/${mois}/${annee} ${heures}:${minutes}`;
+    }
+
+    function roleLabel(role) {
+      if (role === 'agent_client') return 'Agent clientèle';
+      if (role === 'analystes') return 'Analyste crédit';
+      if (role === 'chef_service') return 'Chef de service';
+      if (role === 'admin') return 'Administrateur';
+      return role || 'Utilisateur';
+    }
+
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        appSettings = {
+          ...appSettings,
+          ...parsed,
+          creditTypes: Array.isArray(parsed.creditTypes) ? parsed.creditTypes : appSettings.creditTypes
+        };
+      } catch (e) {
+        // Garder les valeurs par défaut
+      }
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(appSettings));
+    }
+
+    function populateSettingsForm() {
+      document.getElementById('param-te-max').value = appSettings.teMax ?? 33;
+      document.getElementById('param-duree-reco').value = appSettings.dureeRecommandee ?? 24;
+      document.getElementById('param-rav-min').value = appSettings.ravMin ?? 100000;
+      document.getElementById('param-score-min').value = appSettings.scoreMin ?? 60;
+      renderCreditTypes();
+    }
+
+    function saveGlobalParams(event) {
+      event.preventDefault();
+      appSettings.teMax = Number(document.getElementById('param-te-max').value) || 33;
+      appSettings.dureeRecommandee = Number(document.getElementById('param-duree-reco').value) || 24;
+      appSettings.ravMin = Number(document.getElementById('param-rav-min').value) || 0;
+      appSettings.scoreMin = Number(document.getElementById('param-score-min').value) || 0;
+      saveSettings();
+
+      recordJournalEntry({
+        accountName: activeUser?.nom || 'Administrateur Système',
+        action: `Mise à jour des paramètres : TE max ${appSettings.teMax}%, durée recommandée ${appSettings.dureeRecommandee} mois`
+      });
+
+      notifications = addNotification({
+        titre: 'Paramètres mis à jour',
+        texte: `TE max : ${appSettings.teMax}% · Durée recommandée : ${appSettings.dureeRecommandee} mois.`
+      });
+      renderNotifications();
+    }
+
+    function addCreditType(event) {
+      event.preventDefault();
+      const nom = document.getElementById('credit-nom').value.trim();
+      const duree = Number(document.getElementById('credit-duree').value) || appSettings.dureeRecommandee;
+      const tauxRaw = document.getElementById('credit-taux').value;
+      const taux = tauxRaw !== '' ? Number(tauxRaw) : null;
+
+      if (!nom) return;
+
+      const item = {
+        id: 'cr-' + Date.now(),
+        nom,
+        duree,
+        taux
+      };
+
+      appSettings.creditTypes = [item, ...appSettings.creditTypes];
+      saveSettings();
+      renderCreditTypes();
+
+      recordJournalEntry({
+        accountName: activeUser?.nom || 'Administrateur Système',
+        action: `Ajout du type de crédit "${nom}" (durée rec. : ${duree} mois${taux !== null ? ', taux : ' + taux + '%' : ''})`
+      });
+
+      document.getElementById('form-credit-type').reset();
+    }
+
+    function removeCreditType(id) {
+      const target = appSettings.creditTypes.find(c => c.id === id);
+      appSettings.creditTypes = appSettings.creditTypes.filter(c => c.id !== id);
+      saveSettings();
+      renderCreditTypes();
+
+      if (target) {
+        recordJournalEntry({
+          accountName: activeUser?.nom || 'Administrateur Système',
+          action: `Suppression du type de crédit "${target.nom}"`
+        });
+      }
+    }
+
+    function renderCreditTypes() {
+      const tbody = document.getElementById('credit-types-tbody');
+      if (!appSettings.creditTypes.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-400 text-xs">Aucun type de crédit enregistré.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = appSettings.creditTypes.map(c => `
+        <tr class="hover:bg-bank-50/70 transition">
+          <td class="py-3 px-4 font-semibold text-bank-900">${c.nom}</td>
+          <td class="py-3 px-4 text-slate-700">${c.duree} mois</td>
+          <td class="py-3 px-4 text-slate-700">${c.taux !== null && c.taux !== undefined ? c.taux + ' %' : '—'}</td>
+          <td class="py-3 px-4 whitespace-nowrap">
+            <button type="button" onclick="removeCreditType('${c.id}')" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition">
+              Retirer
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function getJournal() {
+      try {
+        const raw = localStorage.getItem(JOURNAL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveJournal(list) {
+      localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function recordJournalEntry({ accountName, action }) {
+      const actor = activeUser?.nom || 'Administrateur Système';
+      const target = accountName || actor;
+      const entry = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        horodatage: formatExactMinuteTimestamp(new Date()),
+        acteur: actor,
+        compte: target,
+        action
+      };
+      auditJournal = [entry, ...auditJournal];
+      saveJournal(auditJournal);
+      renderJournal();
+      renderAccounts();
+    }
+
+    function saveAccountsStorage(list) {
+      localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function loadAppAccounts() {
+      const candidates = [];
+      const fallbackAccounts = [
+        { id: 'acc-agent-1', nom: 'Moukengue Paul', email: 'paul.moukengue@banque.cg', role: 'agent_client', fonction: 'Agent clientèle', password: '••••••', actif: true, createdAt: '13/12/2026 08:00' },
+        { id: 'acc-analyst-1', nom: 'Ngoma Léa', email: 'lea.ngoma@banque.cg', role: 'analystes', fonction: 'Analyste crédit', password: '••••••', actif: true, createdAt: '13/12/2026 08:05' },
+        { id: 'acc-chef-1', nom: 'Direction du Crédit', email: 'direction.credit@banque.cg', role: 'chef_service', fonction: 'Chef de service', password: '••••••', actif: true, createdAt: '13/12/2026 08:10' },
+        { id: 'acc-admin-1', nom: 'Administrateur Système', email: 'admin@banque.cg', role: 'admin', fonction: 'Administrateur', password: '••••••', actif: true, createdAt: '13/12/2026 08:00' }
+      ];
+
+      const possibleKeys = [ACCOUNTS_STORAGE_KEY, 'creditsmart_accounts', 'users', 'accounts', 'comptes'];
+      possibleKeys.forEach(key => {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.users) ? parsed.users : []);
+          list.forEach((u, idx) => {
+            if (u && (u.nom || u.name || u.email)) {
+              candidates.push({
+                id: u.id || `${key}-${idx}`,
+                nom: u.nom || u.name || u.email,
+                email: u.email || '',
+                role: u.role || 'agent_client',
+                fonction: u.fonction || roleLabel(u.role),
+                password: u.password || '••••••',
+                actif: u.actif !== false,
+                createdAt: u.createdAt || formatExactMinuteTimestamp(new Date())
+              });
+            }
+          });
+        } catch (e) {
+          // Ignorer entrée invalide
+        }
+      });
+
+      if (activeUser && (activeUser.nom || activeUser.name)) {
+        candidates.push({
+          id: activeUser.id || 'current-admin',
+          nom: activeUser.nom || activeUser.name,
+          email: activeUser.email || '',
+          role: activeUser.role || 'admin',
+          fonction: activeUser.fonction || roleLabel(activeUser.role),
+          password: activeUser.password || '••••••',
+          actif: true,
+          createdAt: formatExactMinuteTimestamp(new Date())
+        });
+      }
+
+      fallbackAccounts.forEach(acc => candidates.push(acc));
+
+      const seen = new Set();
+      const unique = [];
+      candidates.forEach(acc => {
+        const key = `${(acc.nom || '').trim().toLowerCase()}|${(acc.role || '').trim().toLowerCase()}`;
+        if (!seen.has(key) && acc.nom) {
+          seen.add(key);
+          unique.push(acc);
+        }
+      });
+
+      saveAccountsStorage(unique);
+      return unique;
+    }
+
+    function getLastOperationForAccount(accName) {
+      const found = auditJournal.find(j => j.compte === accName || j.acteur === accName);
+      return found ? `${found.action} (${found.horodatage})` : 'Aucune opération récente';
+    }
+
+    function createAccount(event) {
+      event.preventDefault();
+      const nom = document.getElementById('acc-nom').value.trim();
+      const email = document.getElementById('acc-email').value.trim();
+      const role = document.getElementById('acc-role').value;
+      const password = document.getElementById('acc-password').value;
+      const fonctionInput = document.getElementById('acc-fonction').value.trim();
+
+      if (!nom || !email || !role || !password) return;
+
+      const newAcc = {
+        id: 'acc-' + Date.now(),
+        nom,
+        email,
+        role,
+        fonction: fonctionInput || roleLabel(role),
+        password,
+        actif: true,
+        createdAt: formatExactMinuteTimestamp(new Date())
+      };
+
+      appAccounts = [newAcc, ...appAccounts];
+      saveAccountsStorage(appAccounts);
+
+      recordJournalEntry({
+        accountName: nom,
+        action: `Création du compte avec rôle "${roleLabel(role)}" et mot de passe attribué`
+      });
+
+      notifications = addNotification({
+        titre: 'Nouveau compte créé',
+        texte: `${nom} (${roleLabel(role)}) ajouté avec mot de passe.`
+      });
+
+      document.getElementById('form-create-account').reset();
+      populateRecipientSelects();
+      populateJournalAccountFilter();
+      renderNotifications();
+    }
+
+    function updateAccountRole(id, newRole) {
+      let targetName = '';
+      appAccounts = appAccounts.map(acc => {
+        if (String(acc.id) === String(id)) {
+          targetName = acc.nom;
+          return { ...acc, role: newRole, fonction: roleLabel(newRole) };
+        }
+        return acc;
+      });
+      saveAccountsStorage(appAccounts);
+      if (targetName) {
+        recordJournalEntry({
+          accountName: targetName,
+          action: `Rôle mis à jour vers "${roleLabel(newRole)}"`
+        });
+      }
+      populateRecipientSelects();
+    }
+
+    function toggleAccountStatus(id) {
+      let targetName = '';
+      let nextActive = true;
+      appAccounts = appAccounts.map(acc => {
+        if (String(acc.id) === String(id)) {
+          nextActive = acc.actif === false ? true : false;
+          targetName = acc.nom;
+          return { ...acc, actif: nextActive };
+        }
+        return acc;
+      });
+      saveAccountsStorage(appAccounts);
+      if (targetName) {
+        recordJournalEntry({
+          accountName: targetName,
+          action: nextActive ? 'Compte réactivé' : 'Compte suspendu'
+        });
+      }
+    }
+
+    function openAccountModal(id) {
+      const acc = appAccounts.find(a => String(a.id) === String(id));
+      if (!acc) return;
+
+      const ops = auditJournal.filter(j => j.compte === acc.nom || j.acteur === acc.nom);
+      const opsHtml = ops.length
+        ? ops.map(o => `<li class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/80 text-xs"><span class="font-semibold text-bank-900">${o.horodatage}</span> — ${o.action}</li>`).join('')
+        : '<li class="text-xs text-slate-400">Aucune opération enregistrée pour ce compte.</li>';
+
+      document.getElementById('acc-modal-title').textContent = `${acc.nom}`;
+      document.getElementById('acc-modal-body').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/80">
+            <span class="text-slate-500 block">Email / Identifiant</span>
+            <strong class="text-bank-900">${acc.email || '—'}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/80">
+            <span class="text-slate-500 block">Rôle &amp; Fonction</span>
+            <strong class="text-bank-900">${roleLabel(acc.role)} · ${acc.fonction || '—'}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/80">
+            <span class="text-slate-500 block">Mot de passe</span>
+            <strong class="text-bank-900">${acc.password || '••••••'}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/80">
+            <span class="text-slate-500 block">Statut &amp; Création</span>
+            <strong class="text-bank-900">${acc.actif !== false ? 'Actif' : 'Suspendu'} · ${acc.createdAt || '—'}</strong>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-bank-900">Opérations liées à ce compte</p>
+          <ul class="space-y-1.5 max-h-48 overflow-y-auto">${opsHtml}</ul>
+        </div>
+      `;
+
+      document.getElementById('modal-account-info').classList.remove('hidden');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('modal-account-info').classList.add('hidden');
+    }
+
+    function renderAccounts() {
+      const roleFilter = document.getElementById('filter-acc-role').value;
+
+      document.getElementById('kpi-acc-total').textContent = String(appAccounts.length);
+      document.getElementById('kpi-acc-agents').textContent = String(appAccounts.filter(a => a.role === 'agent_client').length);
+      document.getElementById('kpi-acc-analystes').textContent = String(appAccounts.filter(a => a.role === 'analystes').length);
+      document.getElementById('kpi-acc-chefs').textContent = String(appAccounts.filter(a => a.role === 'chef_service').length);
+      document.getElementById('kpi-journal-count').textContent = String(auditJournal.length);
+
+      const list = roleFilter === 'ALL'
+        ? appAccounts
+        : appAccounts.filter(a => a.role === roleFilter);
+
+      const tbody = document.getElementById('accounts-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Aucun compte trouvé.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(acc => {
+        const isActive = acc.actif !== false;
+        return `
+          <tr class="hover:bg-bank-50/70 transition">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2">
+                <p class="font-semibold text-bank-900">${acc.nom}</p>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                  ${isActive ? 'Actif' : 'Suspendu'}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-400">${acc.email || acc.fonction || roleLabel(acc.role)}</p>
+            </td>
+            <td class="py-3 px-4">
+              <select onchange="updateAccountRole('${acc.id}', this.value)" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700">
+                <option value="agent_client" ${acc.role === 'agent_client' ? 'selected' : ''}>Agent clientèle</option>
+                <option value="analystes" ${acc.role === 'analystes' ? 'selected' : ''}>Analyste crédit</option>
+                <option value="chef_service" ${acc.role === 'chef_service' ? 'selected' : ''}>Chef de service</option>
+                <option value="admin" ${acc.role === 'admin' ? 'selected' : ''}>Administrateur</option>
+              </select>
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600 max-w-[220px]">
+              <p class="truncate">${getLastOperationForAccount(acc.nom)}</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openAccountModal('${acc.id}')" class="px-2.5 py-1 rounded-lg bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+                  Infos
+                </button>
+                <button type="button" onclick="toggleAccountStatus('${acc.id}')" class="px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 text-xs font-semibold text-slate-700 transition">
+                  ${isActive ? 'Suspendre' : 'Réactiver'}
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function populateJournalAccountFilter() {
+      const select = document.getElementById('filter-journal-account');
+      const current = select.value;
+      const names = [...new Set(appAccounts.map(a => a.nom))];
+      select.innerHTML = '<option value="ALL">Tous les comptes</option>' +
+        names.map(n => `<option value="${n}">${n}</option>`).join('');
+      if ([...select.options].some(o => o.value === current)) {
+        select.value = current;
+      }
+    }
+
+    function renderJournal() {
+      const filterAccount = document.getElementById('filter-journal-account')?.value || 'ALL';
+      document.getElementById('journal-count-badge').textContent = String(auditJournal.length);
+      document.getElementById('kpi-journal-count').textContent = String(auditJournal.length);
+
+      const list = filterAccount === 'ALL'
+        ? auditJournal
+        : auditJournal.filter(j => j.compte === filterAccount || j.acteur === filterAccount);
+
+      const tbody = document.getElementById('journal-tbody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="py-8 text-center text-slate-400 text-xs">Aucune opération enregistrée dans le journal.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => `
+        <tr class="hover:bg-bank-50/70 transition">
+          <td class="py-3 px-4 whitespace-nowrap font-mono text-xs font-semibold text-bank-900">${item.horodatage}</td>
+          <td class="py-3 px-4">
+            <p class="font-semibold text-bank-900">${item.compte}</p>
+            <p class="text-[11px] text-slate-400">Par : ${item.acteur}</p>
+          </td>
+          <td class="py-3 px-4 text-xs sm:text-sm text-slate-700">${item.action}</td>
+        </tr>
+      `).join('');
+    }
+
+    function clearJournal() {
+      auditJournal = [];
+      saveJournal(auditJournal);
+      renderJournal();
+      renderAccounts();
+    }
+
+    function renderAdminDossiers() {
+      const tbody = document.getElementById('admin-dossiers-tbody');
+      if (!demandes.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Aucun dossier enregistré.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = demandes.map(d => {
+        const scoreInfo = d.analysed && typeof d.score === 'number'
+          ? `<span class="font-bold text-bank-900">${d.score}/100</span> · <span class="text-xs font-semibold">${d.risque}</span>`
+          : `<span class="text-xs text-slate-400">Non analysé</span>`;
+
+        return `
+          <tr class="hover:bg-bank-50/70 transition">
+            <td class="py-3 px-4">
+              <p class="font-semibold text-bank-900">${d.client}</p>
+              <p class="text-[11px] text-slate-400">${d.ref}</p>
+            </td>
+            <td class="py-3 px-4">
+              <p class="font-medium text-slate-800">${typeof formatFCFA === 'function' ? formatFCFA(d.montant) : d.montant + ' FCFA'}</p>
+              <p class="text-xs text-slate-400">${d.produit || 'Crédit'} · ${d.duree || '—'}m</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${scoreInfo}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-bank-100 text-bank-800">${d.decision || 'En cours'}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function getInternalMessages() {
+      try {
+        const raw = localStorage.getItem(MAIL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveInternalMessages(list) {
+      localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function populateRecipientSelects() {
+      const selectCompose = document.getElementById('msg-recipient');
+      const selectFilter = document.getElementById('filter-msg-recipient');
+      const currentCompose = selectCompose.value;
+      const currentFilter = selectFilter.value;
+
+      document.getElementById('directory-count').textContent =
+        `${appAccounts.length} compte${appAccounts.length > 1 ? 's' : ''} disponible${appAccounts.length > 1 ? 's' : ''}`;
+
+      const optionsHtml = appAccounts
+        .map(acc => `<option value="${acc.id}">${acc.nom} — ${acc.fonction || roleLabel(acc.role)}</option>`)
+        .join('');
+
+      selectCompose.innerHTML = `<option value="">Choisir un destinataire...</option>` + optionsHtml;
+      if ([...selectCompose.options].some(o => o.value === currentCompose)) {
+        selectCompose.value = currentCompose;
+      }
+
+      selectFilter.innerHTML = `<option value="ALL">Tous les destinataires</option>` + optionsHtml;
+      if ([...selectFilter.options].some(o => o.value === currentFilter)) {
+        selectFilter.value = currentFilter;
+      }
+    }
+
+    function populateDossierSelectForMail() {
+      const select = document.getElementById('msg-dossier');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">Aucun dossier lié</option>' +
+        demandes.map(d => `<option value="${d.id}">${d.ref} — ${d.client} (${typeof formatFCFA === 'function' ? formatFCFA(d.montant) : d.montant + ' FCFA'})</option>`).join('');
+      if ([...select.options].some(opt => opt.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function sendInternalMessage(event) {
+      event.preventDefault();
+      const recipientId = document.getElementById('msg-recipient').value;
+      const dossierId = document.getElementById('msg-dossier').value;
+      const objet = document.getElementById('msg-objet').value.trim();
+      const contenu = document.getElementById('msg-contenu').value.trim();
+
+      if (!recipientId || !objet || !contenu) return;
+
+      const recipient = appAccounts.find(acc => String(acc.id) === String(recipientId));
+      const dossier = dossierId ? demandes.find(d => String(d.id) === String(dossierId)) : null;
+
+      const msg = {
+        id: Date.now(),
+        recipientId: recipient ? recipient.id : recipientId,
+        recipientNom: recipient ? recipient.nom : 'Destinataire',
+        recipientFonction: recipient ? (recipient.fonction || roleLabel(recipient.role)) : '',
+        dossierRef: dossier ? dossier.ref : null,
+        clientNom: dossier ? dossier.client : null,
+        objet,
+        contenu,
+        sentAt: formatExactMinuteTimestamp(new Date())
+      };
+
+      mailMessages = [msg, ...mailMessages];
+      expandedMessageId = msg.id;
+      saveInternalMessages(mailMessages);
+
+      recordJournalEntry({
+        accountName: msg.recipientNom,
+        action: `Envoi d'un message interne ("${objet}")${msg.dossierRef ? ' sur ' + msg.dossierRef : ''}`
+      });
+
+      notifications = addNotification({
+        titre: `Message envoyé à ${msg.recipientNom}`,
+        texte: `${msg.objet}${msg.dossierRef ? ' (' + msg.dossierRef + ')' : ''}`
+      });
+
+      document.getElementById('form-mail-message').reset();
+      renderInternalMessages();
+      renderNotifications();
+    }
+
+    function toggleExpandMessage(id) {
+      expandedMessageId = expandedMessageId === id ? null : id;
+      renderInternalMessages();
+    }
+
+    function renderInternalMessages() {
+      const listEl = document.getElementById('mail-messages-list');
+      const filterVal = document.getElementById('filter-msg-recipient').value;
+
+      document.getElementById('msg-count-badge').textContent = String(mailMessages.length);
+
+      const visibleMsgs = filterVal === 'ALL'
+        ? mailMessages
+        : mailMessages.filter(m => String(m.recipientId) === String(filterVal));
+
+      document.getElementById('thread-count').textContent = `(${visibleMsgs.length})`;
+
+      if (!visibleMsgs.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-10 text-center">Aucun message dans cette vue.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visibleMsgs.map(m => {
+        const isOpen = expandedMessageId === m.id;
+        return `
+          <div onclick="toggleExpandMessage(${m.id})" class="p-4 hover:bg-bank-50/80 cursor-pointer transition space-y-1.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-bank-900">À : ${m.recipientNom}</span>
+                  ${m.recipientFonction ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-bank-100 text-bank-800 font-medium">${m.recipientFonction}</span>` : ''}
+                  ${m.dossierRef ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${m.dossierRef}</span>` : ''}
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1 truncate">${m.objet}</p>
+              </div>
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">${m.sentAt}</span>
+            </div>
+            <p class="text-xs text-slate-600 ${isOpen ? 'whitespace-pre-line leading-relaxed pt-1' : 'truncate'}">${m.contenu}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNotifications() {
+      document.getElementById('notif-badge').textContent = String(notifications.length);
+      document.getElementById('notif-list').innerHTML = notifications.length
+        ? notifications.map(n => `
+            <li class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/80">
+              <p class="font-bold text-bank-900">${n.titre}</p>
+              <p class="text-slate-600 mt-0.5">${n.texte}</p>
+            </li>
+          `).join('')
+        : '<li class="text-xs text-slate-400 py-2">Aucune nouvelle notification.</li>';
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-panel').classList.toggle('hidden');
+    }
+
+    function clearNotifs() {
+      notifications = [];
+      saveNotifications(notifications);
+      renderNotifications();
+    }
+
+    function toggleSidebarMobile() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function switchTab(tab) {
+      ['comptes', 'parametres', 'journal', 'dossiers', 'messages'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition'
+          : 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition';
+      });
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    if (activeUser || typeof getDossiers === 'function') {
+      demandes = typeof getDossiers === 'function' ? getDossiers() : [];
+      notifications = typeof getNotifications === 'function' ? getNotifications() : [];
+      mailMessages = getInternalMessages();
+      auditJournal = getJournal();
+      loadSettings();
+      appAccounts = loadAppAccounts();
+
+      if (!auditJournal.length) {
+        auditJournal = [{
+          id: Date.now(),
+          horodatage: formatExactMinuteTimestamp(new Date()),
+          acteur: activeUser?.nom || 'Administrateur Système',
+          compte: activeUser?.nom || 'Administrateur Système',
+          action: 'Ouverture de la console d’administration CreditSmart'
+        }];
+        saveJournal(auditJournal);
+      }
+
+      if (activeUser?.nom) {
+        document.getElementById('user-name').textContent = activeUser.nom;
+      }
+      if (activeUser?.fonction) {
+        document.getElementById('user-role-label').textContent = activeUser.fonction;
+        document.getElementById('user-role-mobile').textContent = activeUser.fonction;
+      }
+
+      populateSettingsForm();
+      populateRecipientSelects();
+      populateJournalAccountFilter();
+      populateDossierSelectForMail();
+      renderAccounts();
+      renderJournal();
+      renderAdminDossiers();
+      renderInternalMessages();
+      renderNotifications();
+    }
+  </script>
+</body>
+</html>

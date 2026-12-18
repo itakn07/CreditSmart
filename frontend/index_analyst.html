@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditSmart — Espace Analyste Crédit</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              900: '#0b192c',
+              800: '#13294b',
+              700: '#1e3a5f',
+              100: '#e8eef5',
+              50: '#f4f7fa'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bank-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barre supérieure -->
+  <header class="bg-bank-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="h-20 px-4 sm:px-7 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <button onclick="toggleSidebarMobile()" class="lg:hidden p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center font-bold text-base text-amber-300 shrink-0">
+          CS+
+        </div>
+
+        <div class="truncate">
+          <p class="text-base sm:text-lg font-bold text-white truncate leading-snug">
+            Bienvenue, <span id="user-name">Ngoma Léa</span>
+            <span class="hidden sm:inline font-normal text-sm text-amber-300 ml-1">· <span id="user-role-label">Analyste crédit</span></span>
+          </p>
+          <p class="text-xs text-slate-300 truncate sm:hidden" id="user-role-mobile">Analyste crédit</p>
+          <p class="hidden sm:block text-xs text-slate-400">CreditSmart · Analyse détaillée Sylvie +, décision &amp; messagerie interne</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="relative">
+          <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200 transition" aria-label="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-40">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Notifications</span>
+              <button onclick="clearNotifs()" class="text-[11px] text-bank-700 hover:underline font-medium">Tout marquer lu</button>
+            </div>
+            <ul id="notif-list" class="space-y-2 text-xs"></ul>
+          </div>
+        </div>
+
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-rose-500/20 hover:text-rose-200 border border-white/10 text-xs font-semibold transition">
+          <span>Déconnexion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Corps -->
+  <div class="flex-1 flex relative">
+
+    <!-- Sidebar gauche -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-20 z-20 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="space-y-1.5">
+        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Navigation Analyste</p>
+
+        <button id="nav-queue" onclick="switchTab('queue')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span>Dossiers à instruire</span>
+        </button>
+
+        <button id="nav-all" onclick="switchTab('all')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+          </svg>
+          <span>Tous les dossiers</span>
+        </button>
+
+        <button id="nav-messages" onclick="switchTab('messages')" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Messagerie</span>
+          </span>
+          <span id="msg-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 space-y-1.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-xs font-bold text-bank-900">Assistant Sylvie +</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-relaxed">
+          Analyse dynamique commentée point par point, décision envoyée à l'agent et messagerie interne style courriel.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+      <!-- ==================== ONGLET 1 : FILE D'INSTRUCTION ==================== -->
+      <section id="tab-queue" class="space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">File d'instruction crédit</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Analysez avec Sylvie +, fixez la décision, ajoutez un commentaire et renvoyez à l'agent</p>
+        </div>
+
+        <!-- Filtres -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="q-filter-risque" class="text-xs font-medium text-slate-500">Risque</label>
+              <select id="q-filter-risque" onchange="renderQueue()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous risques</option>
+                <option value="Fort">Risque fort (Rouge)</option>
+                <option value="Moyen">Risque moyen (Orange)</option>
+                <option value="Faible">Risque faible (Vert)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="q-filter-sexe" class="text-xs font-medium text-slate-500">Sexe</label>
+              <select id="q-filter-sexe" onchange="renderQueue()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="F">Femme</option>
+                <option value="M">Homme</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="q-filter-profil" class="text-xs font-medium text-slate-500">Profil</label>
+              <select id="q-filter-profil" onchange="renderQueue()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous profils</option>
+                <option value="jeune">Jeune adulte (18–29 ans)</option>
+                <option value="adulte">Adulte (30–54 ans)</option>
+                <option value="senior">Sénior (55 ans +)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="q-filter-analyse" class="text-xs font-medium text-slate-500">Analyse</label>
+              <select id="q-filter-analyse" onchange="renderQueue()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="ANALYSED">Analysé</option>
+                <option value="NOT_ANALYSED">Non analysé</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" onclick="resetQueueFilters()" class="text-xs font-medium text-bank-700 hover:underline px-2 py-1">
+            Réinitialiser
+          </button>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Dossiers en file</p>
+            <p id="aq-total" class="text-2xl font-bold text-bank-900 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Risque élevé (Rouge)</p>
+            <p id="aq-fort" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Réponses envoyées à l'agent</p>
+            <p id="aq-instruits" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Réf / Client</th>
+                  <th class="py-3 px-4">Crédit</th>
+                  <th class="py-3 px-4">Pré-score Sylvie</th>
+                  <th class="py-3 px-4">Décision &amp; Sylvie +</th>
+                </tr>
+              </thead>
+              <tbody id="queue-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 2 : TOUS LES DOSSIERS ==================== -->
+      <section id="tab-all" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Tous les dossiers enregistrés</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Vue globale des dossiers et des réponses rendues</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Référence</th>
+                  <th class="py-3 px-4">Client</th>
+                  <th class="py-3 px-4">Montant</th>
+                  <th class="py-3 px-4">Risque / Score</th>
+                  <th class="py-3 px-4">Décision</th>
+                </tr>
+              </thead>
+              <tbody id="all-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 3 : MESSAGERIE STYLE GMAIL ==================== -->
+      <section id="tab-messages" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Messagerie interne</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Choisissez un destinataire parmi les comptes de l'application et envoyez votre message</p>
+          </div>
+          <span id="directory-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-bank-800 border border-slate-200 self-start sm:self-auto">
+            0 compte disponible
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Composition style courriel -->
+          <form id="form-mail-message" onsubmit="sendInternalMessage(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 self-start">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-bank-900">Nouveau message</h2>
+              <span class="text-[11px] text-slate-400">Messagerie CreditSmart</span>
+            </div>
+
+            <div>
+              <label for="msg-recipient" class="block text-xs font-semibold text-slate-700 mb-1">À (Destinataire) *</label>
+              <select id="msg-recipient" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label for="msg-dossier" class="block text-xs font-semibold text-slate-700 mb-1">Dossier lié (optionnel)</label>
+              <select id="msg-dossier" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="">Aucun dossier lié</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="msg-objet" class="block text-xs font-semibold text-slate-700 mb-1">Objet *</label>
+              <input id="msg-objet" type="text" required placeholder="Objet du message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="msg-contenu" class="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
+              <textarea id="msg-contenu" rows="5" required placeholder="Rédigez votre message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="reset" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                Effacer
+              </button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold transition">
+                Envoyer
+              </button>
+            </div>
+          </form>
+
+          <!-- Boîte de messages / lecture -->
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-bank-50/60">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-bank-900">Messages envoyés</h2>
+                <span id="thread-count" class="text-xs text-slate-500">(0)</span>
+              </div>
+              <select id="filter-msg-recipient" onchange="renderInternalMessages()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous les destinataires</option>
+              </select>
+            </div>
+
+            <div id="mail-messages-list" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALE SYLVIE + (ANALYSE DYNAMIQUE COMMENTÉE, DÉCISION & ENVOI AGENT) ==================== -->
+  <div id="modal-sylvie-plus" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-bank-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-amber-300 font-semibold">Module Analyste · Sylvie +</p>
+          <h3 id="sp-modal-title" class="text-base font-bold">Analyse et décision sur le dossier</h3>
+        </div>
+        <button onclick="closeSylviePlusModal()" class="text-slate-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div id="sp-modal-body" class="p-6 space-y-4 text-xs sm:text-sm max-h-[75vh] overflow-y-auto"></div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        <button type="button" onclick="openMessageModalForCurrentDossier()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">
+          Nouveau message (choisir destinataire)
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeSylviePlusModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            Fermer
+          </button>
+          <button type="button" onclick="submitDecisionToAgent()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Envoyer la réponse à l'agent
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const activeUser = requireRole(['analystes']);
+
+    const MAIL_STORAGE_KEY = 'creditsmart_internal_mail_v1';
+
+    let demandes = [];
+    let notifications = [];
+    let mailMessages = [];
+    let appAccounts = [];
+    let currentDossierId = null;
+    let expandedMessageId = null;
+    let analysisTimers = [];
+
+    function clearAnalysisTimers() {
+      analysisTimers.forEach(t => clearTimeout(t));
+      analysisTimers = [];
+    }
+
+    function getInternalMessages() {
+      try {
+        const raw = localStorage.getItem(MAIL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveInternalMessages(list) {
+      localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function roleLabel(role) {
+      if (role === 'agent_client') return 'Agent clientèle';
+      if (role === 'analystes') return 'Analyste crédit';
+      if (role === 'chef_service') return 'Chef de service';
+      return role || 'Utilisateur';
+    }
+
+    function loadAppAccounts() {
+      const candidates = [];
+      const fallbackAccounts = [
+        { id: 'acc-chef-1', nom: 'Direction du Crédit', role: 'chef_service', fonction: 'Chef de service' },
+        { id: 'acc-agent-1', nom: 'Moukengue Paul', role: 'agent_client', fonction: 'Agent clientèle' },
+        { id: 'acc-analyst-1', nom: 'Ngoma Léa', role: 'analystes', fonction: 'Analyste crédit' }
+      ];
+
+      const possibleKeys = ['creditsmart_users', 'creditsmart_accounts', 'users', 'accounts', 'comptes'];
+      possibleKeys.forEach(key => {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.users) ? parsed.users : []);
+          list.forEach((u, idx) => {
+            if (u && (u.nom || u.name || u.email)) {
+              candidates.push({
+                id: u.id || `${key}-${idx}`,
+                nom: u.nom || u.name || u.email,
+                role: u.role || 'utilisateur',
+                fonction: u.fonction || roleLabel(u.role)
+              });
+            }
+          });
+        } catch (e) {
+          // Ignorer une entrée JSON non conforme
+        }
+      });
+
+      if (activeUser && (activeUser.nom || activeUser.name)) {
+        candidates.push({
+          id: activeUser.id || 'current-user',
+          nom: activeUser.nom || activeUser.name,
+          role: activeUser.role || 'analystes',
+          fonction: activeUser.fonction || roleLabel(activeUser.role)
+        });
+      }
+
+      fallbackAccounts.forEach(acc => candidates.push(acc));
+
+      const seen = new Set();
+      const unique = [];
+      candidates.forEach(acc => {
+        const key = `${(acc.nom || '').trim().toLowerCase()}|${(acc.role || '').trim().toLowerCase()}`;
+        if (!seen.has(key) && acc.nom) {
+          seen.add(key);
+          unique.push(acc);
+        }
+      });
+
+      return unique;
+    }
+
+    function populateRecipientSelects() {
+      const selectCompose = document.getElementById('msg-recipient');
+      const selectFilter = document.getElementById('filter-msg-recipient');
+      const currentCompose = selectCompose.value;
+      const currentFilter = selectFilter.value;
+
+      document.getElementById('directory-count').textContent =
+        `${appAccounts.length} compte${appAccounts.length > 1 ? 's' : ''} disponible${appAccounts.length > 1 ? 's' : ''}`;
+
+      const optionsHtml = appAccounts
+        .map(acc => `<option value="${acc.id}">${acc.nom} — ${acc.fonction || roleLabel(acc.role)}</option>`)
+        .join('');
+
+      selectCompose.innerHTML = `<option value="">Choisir un destinataire...</option>` + optionsHtml;
+      if ([...selectCompose.options].some(o => o.value === currentCompose)) {
+        selectCompose.value = currentCompose;
+      }
+
+      selectFilter.innerHTML = `<option value="ALL">Tous les destinataires</option>` + optionsHtml;
+      if ([...selectFilter.options].some(o => o.value === currentFilter)) {
+        selectFilter.value = currentFilter;
+      }
+    }
+
+    function profileLabel(profil) {
+      if (profil === 'jeune') return 'Jeune adulte';
+      if (profil === 'adulte') return 'Adulte';
+      if (profil === 'senior') return 'Sénior';
+      return 'Non défini';
+    }
+
+    function getAnalystQueueDossiers() {
+      return demandes.filter(d => d.sentToAnalyst || d.risque === 'Moyen' || d.risque === 'Fort' || Boolean(d.analystDecision));
+    }
+
+    function resetQueueFilters() {
+      document.getElementById('q-filter-risque').value = 'ALL';
+      document.getElementById('q-filter-sexe').value = 'ALL';
+      document.getElementById('q-filter-profil').value = 'ALL';
+      document.getElementById('q-filter-analyse').value = 'ALL';
+      renderQueue();
+    }
+
+    function renderQueue() {
+      const risqueFilter = document.getElementById('q-filter-risque').value;
+      const sexeFilter = document.getElementById('q-filter-sexe').value;
+      const profilFilter = document.getElementById('q-filter-profil').value;
+      const analyseFilter = document.getElementById('q-filter-analyse').value;
+
+      const baseQueue = getAnalystQueueDossiers();
+
+      const filtered = baseQueue.filter(d => {
+        const isAnalysed = Boolean(d.analysed);
+        const matchRisque = risqueFilter === 'ALL' || d.risque === risqueFilter;
+        const matchSexe = sexeFilter === 'ALL' || d.sexe === sexeFilter;
+        const matchProfil = profilFilter === 'ALL' || d.profil === profilFilter;
+        const matchAnalyse = analyseFilter === 'ALL'
+          || (analyseFilter === 'ANALYSED' && isAnalysed)
+          || (analyseFilter === 'NOT_ANALYSED' && !isAnalysed);
+        return matchRisque && matchSexe && matchProfil && matchAnalyse;
+      });
+
+      document.getElementById('aq-total').textContent = String(filtered.length);
+      document.getElementById('aq-fort').textContent = String(filtered.filter(d => d.risque === 'Fort').length);
+      document.getElementById('aq-instruits').textContent = String(filtered.filter(d => Boolean(d.sentToAgent)).length);
+
+      const tbody = document.getElementById('queue-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Aucun dossier dans la file pour ces filtres.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(d => {
+        const scoreText = d.analysed && typeof d.score === 'number'
+          ? `<span class="font-bold text-bank-900">${d.score}/100</span> · <span class="text-xs font-semibold">${d.risque}</span>`
+          : `<span class="text-xs text-slate-400">Non analysé</span>`;
+
+        const statusTag = d.sentToAgent
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${d.decision} · Envoyé agent</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">À analyser</span>`;
+
+        return `
+          <tr class="hover:bg-bank-50/70 transition">
+            <td class="py-3.5 px-4">
+              <p class="font-semibold text-bank-900">${d.client}</p>
+              <p class="text-[11px] text-slate-400">${d.ref} · ${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)}</p>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
+              <p class="text-xs text-slate-400">${d.produit} · ${d.duree}m</p>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${scoreText}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                ${statusTag}
+                <button onclick="openSylviePlusModal(${d.id})" class="px-3 py-1 rounded-lg bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+                  Ouvrir Sylvie +
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAllDossiers() {
+      const tbody = document.getElementById('all-tbody');
+      tbody.innerHTML = demandes.length
+        ? demandes.map(d => `
+            <tr class="hover:bg-bank-50/70 transition">
+              <td class="py-3.5 px-4 font-semibold text-bank-900 whitespace-nowrap">${d.ref}</td>
+              <td class="py-3.5 px-4">
+                <p class="font-medium text-slate-800">${d.client}</p>
+                <p class="text-[11px] text-slate-400">${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)} (${d.age} ans)</p>
+              </td>
+              <td class="py-3.5 px-4 font-medium text-slate-800">${formatFCFA(d.montant)}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap">${d.analysed && typeof d.score === 'number' ? `${d.risque} · ${d.score}/100` : 'Non analysé'}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-bank-800">${d.decision}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Aucun dossier enregistré.</td></tr>';
+    }
+
+    function buildDetailedPointComments(d, evalPlus) {
+      const revTotal = (Number(d.salaire) || 0) + (Number(d.autresRev) || 0);
+      const chargesTotal = (Number(d.charges) || 0) + (Number(d.encours) || 0);
+
+      const point1 = {
+        titre: 'Revenus & charges mensuelles',
+        texte: `Revenus totaux déclarés : ${formatFCFA(revTotal)} (salaire ${formatFCFA(d.salaire || 0)} + autres revenus ${formatFCFA(d.autresRev || 0)}) contre ${formatFCFA(chargesTotal)} de charges et encours (charges fixes ${formatFCFA(d.charges || 0)} + encours ${formatFCFA(d.encours || 0)}). ${revTotal > chargesTotal ? 'Le solde mensuel brut avant crédit est positif.' : 'Attention : les charges et encours pèsent lourdement face aux revenus déclarés.'}`
+      };
+
+      const point2 = {
+        titre: 'Taux d\'endettement & mensualité',
+        texte: `La mensualité estimée est de ${formatFCFA(evalPlus.mens)}, ce qui porte le taux d'endettement à ${evalPlus.te.toFixed(1)} %. ${evalPlus.te > 33 ? 'Ce taux dépasse le repère de 33 % : il faut vérifier la capacité réelle d\'absorption ou ajuster la durée/le montant.' : 'Ce taux reste dans une zone maîtrisée sous le seuil indicatif de 33 %.'}`
+      };
+
+      const point3 = {
+        titre: 'Reste à vivre mensuel',
+        texte: `Après déduction des charges et de la mensualité, le reste à vivre est de ${formatFCFA(evalPlus.rav)}. ${evalPlus.rav < 100000 ? 'Le reste à vivre est serré : un imprévu domestique ou professionnel pourrait fragiliser les échéances.' : 'Le reste à vivre permet de couvrir les besoins courants de manière plus confortable.'}`
+      };
+
+      const contratLabel = {
+        cdi: 'CDI / Fonctionnaire',
+        cdd: 'CDD / Contrat renouvelable',
+        independant: 'Commerçant / Indépendant'
+      }[d.contrat] || d.contrat;
+
+      const point4 = {
+        titre: 'Statut professionnel & ancienneté',
+        texte: `Statut : ${contratLabel}, avec une ancienneté de ${d.anciennete || 0} mois (client âgé de ${d.age || '—'} ans, profil ${profileLabel(d.profil).toLowerCase()}). ${(d.anciennete || 0) >= 12 ? 'L\'ancienneté d\'au moins un an apporte une certaine régularité.' : 'L\'ancienneté est relativement courte : il est conseillé de contrôler la pérennité du revenu.'}`
+      };
+
+      const moraliteComment = {
+        sain: 'Aucun incident signalé : l\'historique de moralité est sain.',
+        leger: 'Léger retard régularisé : à vérifier avec les justificatifs récents pour s\'assurer de la régularité.',
+        alerte: 'Incident récent ou point à vérifier : une vigilance renforcée s\'impose avant validation.',
+        critique: 'Incident grave ou impayé actif : facteur de risque majeur à examiner attentivement.'
+      }[d.moralite] || `Moralité : ${d.moralite}.`;
+
+      const point5 = {
+        titre: 'Moralité, produit demandé & synthèse Sylvie +',
+        texte: `${moraliteComment} Produit sollicité : ${d.produit} pour un montant de ${formatFCFA(d.montant)} sur ${d.duree} mois. Synthèse Sylvie + : score ${evalPlus.score}/100, niveau de risque ${evalPlus.risque} (${evalPlus.couleur}).`
+      };
+
+      return [point1, point2, point3, point4, point5];
+    }
+
+    function openSylviePlusModal(id) {
+      const d = demandes.find(item => item.id === id);
+      if (!d) return;
+
+      clearAnalysisTimers();
+      currentDossierId = id;
+
+      const evalPlus = typeof evaluateSylvie === 'function'
+        ? evaluateSylvie(d)
+        : { mens: 0, te: 0, rav: 0, score: d.score ?? 0, risque: d.risque || 'Moyen', couleur: d.couleur || 'Orange' };
+
+      const comments = buildDetailedPointComments(d, evalPlus);
+      const currentDecision = d.analystDecision?.decision || (d.decision === 'Accordé' || d.decision === 'Refusé' ? d.decision : 'En cours');
+      const currentComment = d.analystDecision?.commentaire || '';
+
+      document.getElementById('sp-modal-title').textContent = `Sylvie + · ${d.client} (${d.ref})`;
+
+      document.getElementById('sp-modal-body').innerHTML = `
+        <div class="p-3.5 rounded-xl bg-bank-900 text-white flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="sp-live-status" class="text-xs font-semibold text-amber-200">Sylvie + analyse le dossier point par point...</span>
+          </div>
+          <span class="text-xs font-bold text-emerald-300">${evalPlus.score}/100 · ${evalPlus.risque}</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Mensualité</span>
+            <strong class="text-bank-900">${formatFCFA(evalPlus.mens)}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Endettement</span>
+            <strong class="text-bank-900">${evalPlus.te.toFixed(1)} %</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Reste à vivre</span>
+            <strong class="text-bank-900">${formatFCFA(evalPlus.rav)}</strong>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50/80 border border-amber-200/80 space-y-2.5">
+          <p class="text-xs font-bold uppercase tracking-wider text-amber-900">Commentaire détaillé de Sylvie +</p>
+          <div id="sp-comments-list" class="space-y-2 text-xs text-slate-700"></div>
+        </div>
+
+        <div class="space-y-3 pt-1">
+          <div>
+            <label for="sp-decision" class="block text-xs font-semibold text-slate-700 mb-1">Décision de l'analyste *</label>
+            <select id="sp-decision" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+              <option value="Accordé" ${currentDecision === 'Accordé' ? 'selected' : ''}>Accordé</option>
+              <option value="Refusé" ${currentDecision === 'Refusé' ? 'selected' : ''}>Refusé</option>
+              <option value="Accordé sous conditions" ${currentDecision === 'Accordé sous conditions' ? 'selected' : ''}>Accordé sous conditions</option>
+              <option value="Complément requis" ${currentDecision === 'Complément requis' ? 'selected' : ''}>Complément requis</option>
+              <option value="En cours" ${currentDecision === 'En cours' ? 'selected' : ''}>En cours / À réexaminer</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="sp-commentaire" class="block text-xs font-semibold text-slate-700 mb-1">Commentaire détaillé (pour l'agent responsable)</label>
+            <textarea id="sp-commentaire" rows="3" placeholder="Précisez les motifs de la décision, conditions éventuelles ou pièces à demander au client..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">${currentComment}</textarea>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-sylvie-plus').classList.remove('hidden');
+
+      const listEl = document.getElementById('sp-comments-list');
+      const statusEl = document.getElementById('sp-live-status');
+
+      comments.forEach((item, idx) => {
+        const timer = setTimeout(() => {
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-white border border-amber-200/80 space-y-1';
+          card.innerHTML = `
+            <p class="font-bold text-bank-900">${idx + 1}. ${item.titre}</p>
+            <p class="text-slate-700 leading-relaxed">${item.texte}</p>
+          `;
+          listEl.appendChild(card);
+          statusEl.textContent = `Sylvie + détaille le point ${idx + 1} sur ${comments.length}...`;
+
+          if (idx === comments.length - 1) {
+            statusEl.textContent = 'Analyse complète de Sylvie + affichée.';
+          }
+        }, 300 * (idx + 1));
+        analysisTimers.push(timer);
+      });
+    }
+
+    function closeSylviePlusModal() {
+      clearAnalysisTimers();
+      document.getElementById('modal-sylvie-plus').classList.add('hidden');
+      currentDossierId = null;
+    }
+
+    function submitDecisionToAgent() {
+      if (!currentDossierId) return;
+      const d = demandes.find(item => item.id === currentDossierId);
+      if (!d) return;
+
+      const evalPlus = typeof evaluateSylvie === 'function' ? evaluateSylvie(d) : null;
+      const decision = document.getElementById('sp-decision').value;
+      const commentaire = document.getElementById('sp-commentaire').value.trim();
+
+      if (evalPlus) {
+        d.score = evalPlus.score;
+        d.risque = evalPlus.risque;
+        d.couleur = evalPlus.couleur;
+        d.analysed = true;
+      }
+
+      d.decision = decision;
+      d.sentToAgent = true;
+      d.analystDecision = {
+        decision,
+        commentaire,
+        respondedAt: new Date().toISOString()
+      };
+
+      saveDossiers(demandes);
+      notifications = addNotification({
+        titre: `Réponse analyste · ${d.ref}`,
+        texte: `Décision "${decision}" envoyée à l'agent pour ${d.client}${commentaire ? ' — ' + commentaire : ''}.`
+      });
+
+      closeSylviePlusModal();
+      renderNotifications();
+      renderQueue();
+      renderAllDossiers();
+    }
+
+    function openMessageModalForCurrentDossier() {
+      const d = demandes.find(item => item.id === currentDossierId);
+      closeSylviePlusModal();
+      switchTab('messages');
+      if (d) {
+        const dossierSelect = document.getElementById('msg-dossier');
+        if ([...dossierSelect.options].some(opt => opt.value === String(d.id))) {
+          dossierSelect.value = String(d.id);
+        }
+        document.getElementById('msg-objet').value = `Dossier ${d.ref} — ${d.client}`;
+        document.getElementById('msg-recipient').focus();
+      }
+    }
+
+    function populateDossierSelectForMail() {
+      const select = document.getElementById('msg-dossier');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">Aucun dossier lié</option>' +
+        demandes.map(d => `<option value="${d.id}">${d.ref} — ${d.client} (${formatFCFA(d.montant)})</option>`).join('');
+      if ([...select.options].some(opt => opt.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function sendInternalMessage(event) {
+      event.preventDefault();
+      const recipientId = document.getElementById('msg-recipient').value;
+      const dossierId = document.getElementById('msg-dossier').value;
+      const objet = document.getElementById('msg-objet').value.trim();
+      const contenu = document.getElementById('msg-contenu').value.trim();
+
+      if (!recipientId || !objet || !contenu) return;
+
+      const recipient = appAccounts.find(acc => String(acc.id) === String(recipientId));
+      const dossier = dossierId ? demandes.find(d => String(d.id) === String(dossierId)) : null;
+
+      const msg = {
+        id: Date.now(),
+        recipientId: recipient ? recipient.id : recipientId,
+        recipientNom: recipient ? recipient.nom : 'Destinataire',
+        recipientFonction: recipient ? (recipient.fonction || roleLabel(recipient.role)) : '',
+        dossierRef: dossier ? dossier.ref : null,
+        clientNom: dossier ? dossier.client : null,
+        objet,
+        contenu,
+        sentAt: new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+      };
+
+      mailMessages = [msg, ...mailMessages];
+      expandedMessageId = msg.id;
+      saveInternalMessages(mailMessages);
+
+      notifications = addNotification({
+        titre: `Message envoyé à ${msg.recipientNom}`,
+        texte: `${msg.objet}${msg.dossierRef ? ' (' + msg.dossierRef + ')' : ''}`
+      });
+
+      document.getElementById('form-mail-message').reset();
+      renderInternalMessages();
+      renderNotifications();
+    }
+
+    function toggleExpandMessage(id) {
+      expandedMessageId = expandedMessageId === id ? null : id;
+      renderInternalMessages();
+    }
+
+    function renderInternalMessages() {
+      const listEl = document.getElementById('mail-messages-list');
+      const filterVal = document.getElementById('filter-msg-recipient').value;
+
+      document.getElementById('msg-count-badge').textContent = String(mailMessages.length);
+
+      const visibleMsgs = filterVal === 'ALL'
+        ? mailMessages
+        : mailMessages.filter(m => String(m.recipientId) === String(filterVal));
+
+      document.getElementById('thread-count').textContent = `(${visibleMsgs.length})`;
+
+      if (!visibleMsgs.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-10 text-center">Aucun message dans cette vue.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visibleMsgs.map(m => {
+        const isOpen = expandedMessageId === m.id;
+        return `
+          <div onclick="toggleExpandMessage(${m.id})" class="p-4 hover:bg-bank-50/80 cursor-pointer transition space-y-1.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-bank-900">À : ${m.recipientNom}</span>
+                  ${m.recipientFonction ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-bank-100 text-bank-800 font-medium">${m.recipientFonction}</span>` : ''}
+                  ${m.dossierRef ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${m.dossierRef}</span>` : ''}
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1 truncate">${m.objet}</p>
+              </div>
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">${m.sentAt}</span>
+            </div>
+            <p class="text-xs text-slate-600 ${isOpen ? 'whitespace-pre-line leading-relaxed pt-1' : 'truncate'}">${m.contenu}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNotifications() {
+      document.getElementById('notif-badge').textContent = String(notifications.length);
+      document.getElementById('notif-list').innerHTML = notifications.length
+        ? notifications.map(n => `
+            <li class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/80">
+              <p class="font-bold text-bank-900">${n.titre}</p>
+              <p class="text-slate-600 mt-0.5">${n.texte}</p>
+            </li>
+          `).join('')
+        : '<li class="text-xs text-slate-400 py-2">Aucune nouvelle notification.</li>';
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-panel').classList.toggle('hidden');
+    }
+
+    function clearNotifs() {
+      notifications = [];
+      saveNotifications(notifications);
+      renderNotifications();
+    }
+
+    function toggleSidebarMobile() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function switchTab(tab) {
+      ['queue', 'all', 'messages'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition'
+          : 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition';
+      });
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    if (activeUser) {
+      demandes = getDossiers();
+      notifications = getNotifications();
+      mailMessages = getInternalMessages();
+      appAccounts = loadAppAccounts();
+
+      if (activeUser.nom) {
+        document.getElementById('user-name').textContent = activeUser.nom;
+      }
+      if (activeUser.fonction) {
+        document.getElementById('user-role-label').textContent = activeUser.fonction;
+        document.getElementById('user-role-mobile').textContent = activeUser.fonction;
+      }
+
+      populateRecipientSelects();
+      populateDossierSelectForMail();
+      renderQueue();
+      renderAllDossiers();
+      renderInternalMessages();
+      renderNotifications();
+    }
+  </script>
+</body>
+</html>

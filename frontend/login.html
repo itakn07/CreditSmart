@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditSmart — Connexion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              950: '#050c17',
+              900: '#0b192c',
+              800: '#13294b',
+              700: '#1e3a5f',
+              100: '#e8eef5',
+              50: '#f4f7fa'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @keyframes starDriftA {
+      0%, 100% {
+        transform: translate3d(-10px, 9px, 0);
+        opacity: 0.28;
+      }
+      50% {
+        transform: translate3d(18px, -19px, 0);
+        opacity: 0.9;
+      }
+    }
+
+    @keyframes starDriftB {
+      0%, 100% {
+        transform: translate3d(12px, -10px, 0);
+        opacity: 0.22;
+      }
+      50% {
+        transform: translate3d(-20px, 16px, 0);
+        opacity: 0.8;
+      }
+    }
+
+    .star-a {
+      animation: starDriftA 8.5s ease-in-out infinite;
+    }
+
+    .star-b {
+      animation: starDriftB 11s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .star-a, .star-b {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-bank-950 via-bank-900 to-bank-800 text-slate-100 min-h-screen flex items-center justify-center px-4 py-8 relative overflow-hidden selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Champ de petits points lumineux interactifs dans le fond -->
+  <div id="starfield" class="pointer-events-none fixed inset-0 overflow-hidden select-none" aria-hidden="true"></div>
+
+  <!-- Halos discrets dans le dégradé -->
+  <div class="pointer-events-none absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-gradient-to-tr from-emerald-500/15 via-teal-400/10 to-transparent blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-gradient-to-tl from-sky-500/15 via-indigo-500/10 to-transparent blur-3xl"></div>
+
+  <main class="relative z-10 w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 bg-gradient-to-br from-bank-900/95 via-bank-900/90 to-bank-800/90 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl shadow-black/50 overflow-hidden">
+
+    <!-- Colonne gauche -->
+    <aside class="lg:col-span-5 bg-gradient-to-b from-bank-800/75 via-bank-900/85 to-bank-950/95 p-7 sm:p-9 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-white/10">
+      <div class="space-y-5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/25 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+          CEMAC · Plateforme Crédit
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-white leading-none">
+          CreditSmart
+        </h1>
+
+        <p class="text-xs sm:text-sm text-slate-300/85 leading-relaxed">
+          Évaluation structurée de la solvabilité, calcul transparent des ratios et suivi des décisions sur un seul portail.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-8 mt-8 border-t border-white/10 text-xs">
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10">
+          <span class="text-slate-400 block text-[11px]">Pré-scoring</span>
+          <strong class="text-white text-sm font-semibold mt-0.5 block">Sylvie</strong>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-gradient-to-br from-white/[0.06] to-white/[0.02] border border-white/10">
+          <span class="text-slate-400 block text-[11px]">Stress-test &amp; revue</span>
+          <strong class="text-amber-300 text-sm font-semibold mt-0.5 block">Sylvie +</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Formulaire de connexion -->
+    <section class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center bg-gradient-to-br from-transparent via-bank-900/40 to-bank-950/50">
+      <div class="max-w-md w-full mx-auto space-y-6">
+        <div class="space-y-1.5">
+          <h2 class="text-2xl font-bold text-white tracking-tight">Connexion</h2>
+          <p class="text-xs sm:text-sm text-slate-400">Entrez vos identifiants pour ouvrir votre session</p>
+        </div>
+
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="login-nom" class="block text-xs font-semibold text-slate-200 mb-1.5">Nom complet</label>
+            <input
+              id="login-nom"
+              type="text"
+              required
+              placeholder="Ex. Moukengue Paul"
+              class="w-full rounded-xl border border-white/15 bg-white/[0.06] focus:bg-white/[0.1] px-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-400/50 focus:border-emerald-400/70 focus:outline-none transition"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="login-role" class="block text-xs font-semibold text-slate-200 mb-1.5">Rôle</label>
+              <select
+                id="login-role"
+                class="w-full rounded-xl border border-white/15 bg-bank-800/90 focus:bg-bank-800 px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-400/50 focus:border-emerald-400/70 focus:outline-none transition"
+              >
+                <option value="agent_client|Agent clientèle">Agent clientèle</option>
+                <option value="analystes|Analyste crédit">Analyste crédit</option>
+                <option value="admin|Administrateur">Administrateur</option>
+                <option value="chef_service|Chef de service">Chef de service</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="login-email" class="block text-xs font-semibold text-slate-200 mb-1.5">Email professionnel</label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                placeholder="nom@banque.cg"
+                class="w-full rounded-xl border border-white/15 bg-white/[0.06] focus:bg-white/[0.1] px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-400/50 focus:border-emerald-400/70 focus:outline-none transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="login-password" class="block text-xs font-semibold text-slate-200">Mot de passe</label>
+              <button type="button" onclick="togglePassword()" class="text-[11px] font-medium text-emerald-300 hover:text-emerald-200 transition">
+                Afficher / Masquer
+              </button>
+            </div>
+            <input
+              id="login-password"
+              type="password"
+              required
+              placeholder="••••••••••••"
+              class="w-full rounded-xl border border-white/15 bg-white/[0.06] focus:bg-white/[0.1] px-4 py-2.5 text-sm text-white placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-400/50 focus:border-emerald-400/70 focus:outline-none transition"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full mt-2 py-3 px-5 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-400 hover:from-emerald-400 hover:to-teal-300 active:scale-[0.99] text-bank-950 text-sm font-bold shadow-lg shadow-emerald-500/20 transition"
+          >
+            Accéder à l'espace
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // 110 points lumineux à vitesse modérée avec réaction douce à la souris
+    (function initInteractiveStars() {
+      const container = document.getElementById('starfield');
+      if (!container) return;
+
+      const stars = [];
+      const count = 110;
+      const mouse = { x: -9999, y: -9999, active: false };
+
+      for (let i = 0; i < count; i++) {
+        const wrapper = document.createElement('span');
+        const dot = document.createElement('span');
+
+        const size = (i % 5 === 0) ? 2.2 : (i % 2 === 0 ? 1.6 : 1.2);
+        const baseXPercent = ((i * 53) % 98) + 1;
+        const baseYPercent = ((i * 79) % 96) + 2;
+        const delay = (i % 9) * -1.2;
+        const duration = 8 + (i % 6) * 1.8;
+        const animClass = i % 2 === 0 ? 'star-a' : 'star-b';
+
+        wrapper.className = 'absolute will-change-transform';
+        wrapper.style.left = `${baseXPercent}%`;
+        wrapper.style.top = `${baseYPercent}%`;
+
+        dot.className = `block rounded-full bg-white ${animClass}`;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.animationDelay = `${delay}s`;
+        dot.style.animationDuration = `${duration}s`;
+        dot.style.boxShadow = size >= 1.6
+          ? '0 0 7px rgba(255,255,255,0.6)'
+          : '0 0 4px rgba(255,255,255,0.3)';
+
+        wrapper.appendChild(dot);
+        container.appendChild(wrapper);
+
+        stars.push({
+          el: wrapper,
+          xPercent: baseXPercent,
+          yPercent: baseYPercent,
+          ox: 0,
+          oy: 0,
+          depth: 0.7 + (i % 4) * 0.25
+        });
+      }
+
+      window.addEventListener('pointermove', (e) => {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.active = true;
+      }, { passive: true });
+
+      window.addEventListener('pointerleave', () => {
+        mouse.active = false;
+      });
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) return;
+
+      const radius = 155;
+      let rafId = null;
+
+      function updateStars() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const baseX = (s.xPercent / 100) * w;
+          const baseY = (s.yPercent / 100) * h;
+
+          let targetOx = 0;
+          let targetOy = 0;
+
+          if (mouse.active) {
+            const dx = (baseX + s.ox) - mouse.x;
+            const dy = (baseY + s.oy) - mouse.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < radius && dist > 0.001) {
+              const force = Math.pow(1 - dist / radius, 1.4) * 26 * s.depth;
+              targetOx = (dx / dist) * force;
+              targetOy = (dy / dist) * force;
+            }
+          }
+
+          s.ox += (targetOx - s.ox) * 0.11;
+          s.oy += (targetOy - s.oy) * 0.11;
+          s.el.style.transform = `translate3d(${s.ox.toFixed(2)}px, ${s.oy.toFixed(2)}px, 0)`;
+        }
+
+        rafId = requestAnimationFrame(updateStars);
+      }
+
+      rafId = requestAnimationFrame(updateStars);
+      window.addEventListener('beforeunload', () => cancelAnimationFrame(rafId));
+    })();
+
+    function togglePassword() {
+      const input = document.getElementById('login-password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const nom = document.getElementById('login-nom').value.trim() || 'Utilisateur';
+      const email = document.getElementById('login-email').value.trim();
+      const [roleCode, fonctionLabel] = document.getElementById('login-role').value.split('|');
+
+      const sessionData = {
+        nom,
+        role: roleCode,
+        fonction: fonctionLabel,
+        email
+      };
+
+      if (typeof saveSession === 'function') {
+        saveSession(sessionData);
+      } else {
+        localStorage.setItem('creditsmart_user', JSON.stringify(sessionData));
+      }
+
+      if (typeof redirectByRole === 'function') {
+        redirectByRole(roleCode);
+      } else {
+        const fallbackMap = {
+          agent_client: 'index_agent.html',
+          analystes: 'index_analyst.html',
+          admin: 'index_admin.html',
+          chef_service: 'index_chef_service.html'
+        };
+        window.location.href = fallbackMap[roleCode] || 'index_agent.html';
+      }
+    }
+  </script>
+</body>
+</html>

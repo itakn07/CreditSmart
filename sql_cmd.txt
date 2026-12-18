@@ -1,0 +1,97 @@
+USE creditsmart_db;
+
+-- 1. Utilisateurs de la plateforme
+CREATE TABLE IF NOT EXISTS utilisateurs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom_complet VARCHAR(150) NOT NULL,
+    email VARCHAR(150) NOT NULL UNIQUE,
+    mot_de_passe_hash VARCHAR(255) NOT NULL,
+    role ENUM('agent_client', 'analystes', 'admin', 'chef_service') NOT NULL,
+    agence VARCHAR(100) DEFAULT 'Brazzaville',
+    statut ENUM('ACTIF', 'INACTIF', 'SUSPENDU') DEFAULT 'ACTIF',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 2. Dossiers de demande de crédit (zone CEMAC / XAF)
+CREATE TABLE IF NOT EXISTS dossiers_credit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    reference_dossier VARCHAR(40) NOT NULL UNIQUE,
+    client_nom VARCHAR(150) NOT NULL,
+    client_telephone VARCHAR(40),
+    type_emprunteur ENUM('SALARIE', 'PME', 'COMMERCANT', 'FONCTIONNAIRE') NOT NULL,
+    revenu_mensuel_xaf DECIMAL(15, 2) NOT NULL,
+    charges_mensuelles_xaf DECIMAL(15, 2) NOT NULL DEFAULT 0.00,
+    montant_demande_xaf DECIMAL(15, 2) NOT NULL,
+    duree_mois INT NOT NULL,
+    taux_interet_annuel DECIMAL(5, 2) NOT NULL,
+    objet_credit VARCHAR(255),
+    garantie_proposee VARCHAR(255),
+    statut_dossier ENUM(
+        'NOUVEAU',
+        'PRE_SCORE_SYLVIE',
+        'EN_ANALYSE_SYLVIE_PLUS',
+        'SOUMIS_VALIDATION',
+        'APPROUVE',
+        'REJETE',
+        'AJOURNE'
+    ) DEFAULT 'NOUVEAU',
+    agent_id INT NOT NULL,
+    analyste_id INT NULL,
+    chef_service_id INT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_dossier_agent FOREIGN KEY (agent_id) REFERENCES utilisateurs(id),
+    CONSTRAINT fk_dossier_analyste FOREIGN KEY (analyste_id) REFERENCES utilisateurs(id),
+    CONSTRAINT fk_dossier_chef FOREIGN KEY (chef_service_id) REFERENCES utilisateurs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 3. Pré-scoring rapide avec Sylvie
+CREATE TABLE IF NOT EXISTS analyses_sylvie (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id INT NOT NULL,
+    mensualite_estimee_xaf DECIMAL(15, 2) NOT NULL,
+    taux_endettement_pct DECIMAL(6, 2) NOT NULL,
+    capacite_remboursement_xaf DECIMAL(15, 2) NOT NULL,
+    score_sylvie DECIMAL(5, 2) NOT NULL,
+    recommandation_sylvie ENUM('FAVORABLE', 'VIGILANCE', 'DEFAVORABLE') NOT NULL,
+    synthese_sylvie TEXT,
+    execute_par INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_sylvie_dossier FOREIGN KEY (dossier_id) REFERENCES dossiers_credit(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sylvie_user FOREIGN KEY (execute_par) REFERENCES utilisateurs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 4. Analyse approfondie, stress-test & revue experte avec Sylvie +
+CREATE TABLE IF NOT EXISTS analyses_sylvie_plus (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id INT NOT NULL,
+    choc_revenu_pct DECIMAL(5, 2) NOT NULL DEFAULT 15.00,
+    choc_taux_pts DECIMAL(5, 2) NOT NULL DEFAULT 2.00,
+    taux_endettement_stresse_pct DECIMAL(6, 2) NOT NULL,
+    marge_securite_xaf DECIMAL(15, 2) NOT NULL,
+    score_sylvie_plus DECIMAL(5, 2) NOT NULL,
+    avis_expert ENUM('VALIDE_SOUS_CONDITIONS', 'RECOMMANDATION_ACCORD', 'RECOMMANDATION_REJET', 'REVISION_REQUISE') NOT NULL,
+    conditions_proposees TEXT,
+    commentaire_analyste TEXT,
+    analyste_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_sylvie_plus_dossier FOREIGN KEY (dossier_id) REFERENCES dossiers_credit(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sylvie_plus_analyste FOREIGN KEY (analyste_id) REFERENCES utilisateurs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 5. Décisions finales et traçabilité (Chef de service / Admin)
+CREATE TABLE IF NOT EXISTS decisions_credit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    dossier_id INT NOT NULL,
+    decideur_id INT NOT NULL,
+    role_decideur ENUM('chef_service', 'admin') NOT NULL,
+    decision ENUM('APPROUVE', 'REJETE', 'AJOURNE') NOT NULL,
+    montant_accorde_xaf DECIMAL(15, 2) NULL,
+    motif TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_decision_dossier FOREIGN KEY (dossier_id) REFERENCES dossiers_credit(id) ON DELETE CASCADE,
+    CONSTRAINT fk_decision_decideur FOREIGN KEY (decideur_id) REFERENCES utilisateurs(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+

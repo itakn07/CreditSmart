@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditSmart — Espace Chef de Service</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              900: '#0b192c',
+              800: '#13294b',
+              700: '#1e3a5f',
+              100: '#e8eef5',
+              50: '#f4f7fa'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bank-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barre supérieure -->
+  <header class="bg-bank-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="h-20 px-4 sm:px-7 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <button onclick="toggleSidebarMobile()" class="lg:hidden p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-11 h-11 rounded-xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center font-bold text-base text-amber-300 shrink-0">
+          CS
+        </div>
+
+        <div class="truncate">
+          <p class="text-base sm:text-lg font-bold text-white truncate leading-snug">
+            Bienvenue, <span id="user-name">Direction du Crédit</span>
+            <span class="hidden sm:inline font-normal text-sm text-amber-300 ml-1">· <span id="user-role-label">Chef de service</span></span>
+          </p>
+          <p class="text-xs text-slate-300 truncate sm:hidden" id="user-role-mobile">Chef de service</p>
+          <p class="hidden sm:block text-xs text-slate-400">CreditSmart · Pilotage KPI, courbes, jauges, arbitrage &amp; messagerie</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="relative">
+          <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200 transition" aria-label="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+
+          <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-40">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Notifications</span>
+              <button onclick="clearNotifs()" class="text-[11px] text-bank-700 hover:underline font-medium">Tout marquer lu</button>
+            </div>
+            <ul id="notif-list" class="space-y-2 text-xs"></ul>
+          </div>
+        </div>
+
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-rose-500/20 hover:text-rose-200 border border-white/10 text-xs font-semibold transition">
+          <span>Déconnexion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Corps -->
+  <div class="flex-1 flex relative">
+
+    <!-- Sidebar gauche -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-20 z-20 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="space-y-1.5">
+        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Navigation Chef de Service</p>
+
+        <button id="nav-pilotage" onclick="switchTab('pilotage')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 3v18M4 10v11M18 6v15" />
+          </svg>
+          <span>Pilotage &amp; Statistiques</span>
+        </button>
+
+        <button id="nav-dossiers" onclick="switchTab('dossiers')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Dossiers &amp; Arbitrages</span>
+        </button>
+
+        <button id="nav-messages" onclick="switchTab('messages')" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <span>Messagerie</span>
+          </span>
+          <span id="msg-count-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0</span>
+        </button>
+      </div>
+
+      <!-- Bulle de dialogue Sylvie + (Data Science & Prédiction des tendances) -->
+      <div class="relative mt-4">
+        <button type="button" onclick="toggleSylvieDataChat()" class="w-full text-left p-3.5 rounded-2xl bg-amber-50/90 hover:bg-amber-100/80 border border-amber-200/90 transition space-y-1.5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+              <span class="text-xs font-bold text-bank-900">Sylvie + · Data Science</span>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-bank-900 text-amber-300">Discuter</span>
+          </div>
+          <p class="text-[11px] text-slate-600 leading-relaxed">
+            Interprétation des courbes, statistiques et prévision des tendances futures.
+          </p>
+        </button>
+
+        <!-- Fenêtre de dialogue Sylvie + -->
+        <div id="sylvie-data-bubble" class="hidden fixed lg:absolute bottom-4 lg:bottom-full left-4 right-4 lg:left-0 lg:right-auto lg:mb-3 z-40 lg:w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 bg-bank-900 text-white flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-bold">Sylvie + · Analyse &amp; Prévision</span>
+            </div>
+            <button type="button" onclick="toggleSylvieDataChat()" class="text-slate-300 hover:text-white text-sm font-bold px-1">✕</button>
+          </div>
+
+          <div class="px-3 pt-2.5 pb-1.5 bg-amber-50/60 border-b border-slate-100 flex flex-wrap gap-1.5">
+            <button type="button" onclick="askSylvieData('courbes')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-amber-200 text-bank-900 hover:bg-amber-100 transition">
+              Interpréter courbes
+            </button>
+            <button type="button" onclick="askSylvieData('prediction')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-amber-200 text-bank-900 hover:bg-amber-100 transition">
+              Prédire tendances
+            </button>
+            <button type="button" onclick="askSylvieData('risques')" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-white border border-amber-200 text-bank-900 hover:bg-amber-100 transition">
+              Risques &amp; agents
+            </button>
+          </div>
+
+          <div id="sylvie-data-messages" class="p-3 space-y-2.5 max-h-60 overflow-y-auto text-xs"></div>
+
+          <form onsubmit="handleSylvieDataInput(event)" class="p-2.5 border-t border-slate-100 bg-slate-50 flex items-center gap-2">
+            <input id="sylvie-data-input" type="text" placeholder="Question sur les courbes ou prévisions..." class="flex-1 rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+              OK
+            </button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenu principal -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+      <!-- ==================== ONGLET 1 : PILOTAGE, KPI, COURBES, JAUGES & GRAPHES ==================== -->
+      <section id="tab-pilotage" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Pilotage &amp; Indicateurs clés (Chef de service)</h1>
+            <p id="pilotage-subtitle" class="text-xs sm:text-sm text-slate-500">Vue analytique filtrée selon vos critères</p>
+          </div>
+          <button type="button" onclick="resetPilotageFilters()" class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-bank-800 hover:bg-bank-50 self-start sm:self-auto">
+            Réinitialiser les filtres
+          </button>
+        </div>
+
+        <!-- Filtres multi-critères : Période + Genre + Tranche d'âge + Type de contrat -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 bg-bank-50 p-1 rounded-xl border border-slate-200/80">
+              <button id="p-btn-semaine" onclick="setPilotagePeriod('semaine')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-bank-900 text-white transition">
+                Semaine
+              </button>
+              <button id="p-btn-mois" onclick="setPilotagePeriod('mois')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition">
+                Mois
+              </button>
+              <button id="p-btn-annee" onclick="setPilotagePeriod('annee')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition">
+                Année
+              </button>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2">
+                <label for="p-filter-genre" class="text-xs font-medium text-slate-500">Genre</label>
+                <select id="p-filter-genre" onchange="renderPilotage()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                  <option value="ALL">Tous</option>
+                  <option value="F">Femme</option>
+                  <option value="M">Homme</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <label for="p-filter-age" class="text-xs font-medium text-slate-500">Tranche d'âge</label>
+                <select id="p-filter-age" onchange="renderPilotage()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                  <option value="ALL">Toutes tranches</option>
+                  <option value="jeune">18–29 ans (Jeune)</option>
+                  <option value="adulte">30–54 ans (Adulte)</option>
+                  <option value="senior">55 ans + (Sénior)</option>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <label for="p-filter-contrat" class="text-xs font-medium text-slate-500">Contrat</label>
+                <select id="p-filter-contrat" onchange="renderPilotage()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                  <option value="ALL">Tous contrats</option>
+                  <option value="cdi">CDI / Fonctionnaire</option>
+                  <option value="cdd">CDD</option>
+                  <option value="independant">Indépendant</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Grille des KPI -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3.5">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Demandes</p>
+            <p id="kpi-p-total" class="text-xl font-bold text-bank-900 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Volume sollicité</p>
+            <p id="kpi-p-volume" class="text-base font-bold text-bank-800 mt-1 truncate">0 FCFA</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Accordés</p>
+            <p id="kpi-p-accordes" class="text-xl font-bold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Refusés</p>
+            <p id="kpi-p-refuses" class="text-xl font-bold text-rose-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">En cours / Autres</p>
+            <p id="kpi-p-encours" class="text-xl font-bold text-amber-600 mt-1">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-[11px] font-medium text-slate-500">Arbitrés Chef</p>
+            <p id="kpi-p-arbitres" class="text-xl font-bold text-bank-700 mt-1">0</p>
+          </div>
+        </div>
+
+        <!-- Jauges de pilotage -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">Jauge · Taux d'accord</span>
+              <span id="gauge-accord-val" class="font-bold text-emerald-700">0 %</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="gauge-accord-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-slate-400">Part des dossiers accordés sur la sélection</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">Jauge · Endettement moyen</span>
+              <span id="gauge-dette-val" class="font-bold text-amber-700">0 %</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="gauge-dette-bar" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-slate-400">Repère prudentiel : 33 % maximum</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">Jauge · Risque fort (Rouge)</span>
+              <span id="gauge-risque-val" class="font-bold text-rose-700">0 %</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="gauge-risque-bar" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="text-[11px] text-slate-400">Part des dossiers à risque élevé</p>
+          </div>
+        </div>
+
+        <!-- Courbe d'évolution dans le temps -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-bank-900">Évolution dans le temps des demandes de crédit</h2>
+              <p class="text-xs text-slate-500">Courbe du nombre de demandes et du montant sollicité sur la période</p>
+            </div>
+          </div>
+          <div class="h-64">
+            <canvas id="chart-evolution"></canvas>
+          </div>
+        </div>
+
+        <!-- Graphes : Crédits les plus sollicités + Performance des agents -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-bank-900">Crédits les plus sollicités</h2>
+              <p class="text-xs text-slate-500">Répartition par type de crédit selon période, genre, âge et contrat</p>
+            </div>
+            <div class="h-64">
+              <canvas id="chart-credits"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+            <div>
+              <h2 class="text-sm font-bold text-bank-900">Performance des agents</h2>
+              <p class="text-xs text-slate-500">Dossiers traités et dossiers accordés par agent</p>
+            </div>
+            <div class="h-64">
+              <canvas id="chart-agents"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 2 : DOSSIERS & ARBITRAGES ==================== -->
+      <section id="tab-dossiers" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Supervision &amp; arbitrages des dossiers</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Suivez les demandes, les analyses et les décisions rendues, ou posez un arbitrage</p>
+        </div>
+
+        <!-- Filtres -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="c-filter-risque" class="text-xs font-medium text-slate-500">Risque</label>
+              <select id="c-filter-risque" onchange="renderDossiers()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous risques</option>
+                <option value="Fort">Risque fort (Rouge)</option>
+                <option value="Moyen">Risque moyen (Orange)</option>
+                <option value="Faible">Risque faible (Vert)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="c-filter-decision" class="text-xs font-medium text-slate-500">Décision</label>
+              <select id="c-filter-decision" onchange="renderDossiers()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Toutes décisions</option>
+                <option value="Accordé">Accordé</option>
+                <option value="Accordé sous conditions">Accordé sous conditions</option>
+                <option value="Complément requis">Complément requis</option>
+                <option value="Refusé">Refusé</option>
+                <option value="En cours">En cours</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" onclick="resetChefFilters()" class="text-xs font-medium text-bank-700 hover:underline px-2 py-1">
+            Réinitialiser
+          </button>
+        </div>
+
+        <!-- Tableau -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Réf / Client</th>
+                  <th class="py-3 px-4">Crédit</th>
+                  <th class="py-3 px-4">Score &amp; Risque</th>
+                  <th class="py-3 px-4">Décision &amp; Action</th>
+                </tr>
+              </thead>
+              <tbody id="chef-dossiers-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 3 : MESSAGERIE STYLE GMAIL ==================== -->
+      <section id="tab-messages" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Messagerie interne</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Choisissez un destinataire parmi les comptes de l'application et envoyez votre message</p>
+          </div>
+          <span id="directory-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-bank-800 border border-slate-200 self-start sm:self-auto">
+            0 compte disponible
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form id="form-mail-message" onsubmit="sendInternalMessage(event)" class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 self-start">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <h2 class="text-sm font-bold text-bank-900">Nouveau message</h2>
+              <span class="text-[11px] text-slate-400">Messagerie CreditSmart</span>
+            </div>
+
+            <div>
+              <label for="msg-recipient" class="block text-xs font-semibold text-slate-700 mb-1">À (Destinataire) *</label>
+              <select id="msg-recipient" required class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></select>
+            </div>
+
+            <div>
+              <label for="msg-dossier" class="block text-xs font-semibold text-slate-700 mb-1">Dossier lié (optionnel)</label>
+              <select id="msg-dossier" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="">Aucun dossier lié</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="msg-objet" class="block text-xs font-semibold text-slate-700 mb-1">Objet *</label>
+              <input id="msg-objet" type="text" required placeholder="Objet du message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="msg-contenu" class="block text-xs font-semibold text-slate-700 mb-1">Message *</label>
+              <textarea id="msg-contenu" rows="5" required placeholder="Rédigez votre message..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button type="reset" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                Effacer
+              </button>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold transition">
+                Envoyer
+              </button>
+            </div>
+          </form>
+
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-bank-50/60">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-bold text-bank-900">Messages envoyés</h2>
+                <span id="thread-count" class="text-xs text-slate-500">(0)</span>
+              </div>
+              <select id="filter-msg-recipient" onchange="renderInternalMessages()" class="rounded-xl border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous les destinataires</option>
+              </select>
+            </div>
+
+            <div id="mail-messages-list" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALE ARBITRAGE CHEF DE SERVICE ==================== -->
+  <div id="modal-arbitrage" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-bank-900 text-white flex items-center justify-between gap-3">
+        <div>
+          <p class="text-xs text-amber-300 font-semibold">Décision &amp; Arbitrage · Chef de Service</p>
+          <h3 id="arb-modal-title" class="text-base font-bold">Examen du dossier</h3>
+        </div>
+        <button onclick="closeArbitrageModal()" class="text-slate-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div id="arb-modal-body" class="p-6 space-y-4 text-xs sm:text-sm max-h-[75vh] overflow-y-auto"></div>
+
+      <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        <button type="button" onclick="openMessageModalForCurrentDossier()" class="px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">
+          Envoyer un message sur ce dossier
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <button type="button" onclick="closeArbitrageModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+            Fermer
+          </button>
+          <button type="button" onclick="saveChefArbitrage()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Enregistrer la décision
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const activeUser = requireRole(['chef_service']);
+
+    const MAIL_STORAGE_KEY = 'creditsmart_internal_mail_v1';
+
+    let demandes = [];
+    let notifications = [];
+    let mailMessages = [];
+    let appAccounts = [];
+    let activePilotagePeriod = 'semaine';
+    let currentDossierId = null;
+    let expandedMessageId = null;
+    let sylvieChatHistory = [];
+    let latestEvolutionCounts = [];
+
+    let charts = {
+      evolution: null,
+      credits: null,
+      agents: null
+    };
+
+    function getInternalMessages() {
+      try {
+        const raw = localStorage.getItem(MAIL_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveInternalMessages(list) {
+      localStorage.setItem(MAIL_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function roleLabel(role) {
+      if (role === 'agent_client') return 'Agent clientèle';
+      if (role === 'analystes') return 'Analyste crédit';
+      if (role === 'chef_service') return 'Chef de service';
+      return role || 'Utilisateur';
+    }
+
+    function loadAppAccounts() {
+      const candidates = [];
+      const fallbackAccounts = [
+        { id: 'acc-analyst-1', nom: 'Ngoma Léa', role: 'analystes', fonction: 'Analyste crédit' },
+        { id: 'acc-agent-1', nom: 'Moukengue Paul', role: 'agent_client', fonction: 'Agent clientèle' },
+        { id: 'acc-chef-1', nom: 'Direction du Crédit', role: 'chef_service', fonction: 'Chef de service' }
+      ];
+
+      const possibleKeys = ['creditsmart_users', 'creditsmart_accounts', 'users', 'accounts', 'comptes'];
+      possibleKeys.forEach(key => {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.users) ? parsed.users : []);
+          list.forEach((u, idx) => {
+            if (u && (u.nom || u.name || u.email)) {
+              candidates.push({
+                id: u.id || `${key}-${idx}`,
+                nom: u.nom || u.name || u.email,
+                role: u.role || 'utilisateur',
+                fonction: u.fonction || roleLabel(u.role)
+              });
+            }
+          });
+        } catch (e) {
+          // Ignorer une entrée JSON non conforme
+        }
+      });
+
+      if (activeUser && (activeUser.nom || activeUser.name)) {
+        candidates.push({
+          id: activeUser.id || 'current-user',
+          nom: activeUser.nom || activeUser.name,
+          role: activeUser.role || 'chef_service',
+          fonction: activeUser.fonction || roleLabel(activeUser.role)
+        });
+      }
+
+      fallbackAccounts.forEach(acc => candidates.push(acc));
+
+      const seen = new Set();
+      const unique = [];
+      candidates.forEach(acc => {
+        const key = `${(acc.nom || '').trim().toLowerCase()}|${(acc.role || '').trim().toLowerCase()}`;
+        if (!seen.has(key) && acc.nom) {
+          seen.add(key);
+          unique.push(acc);
+        }
+      });
+
+      return unique;
+    }
+
+    function populateRecipientSelects() {
+      const selectCompose = document.getElementById('msg-recipient');
+      const selectFilter = document.getElementById('filter-msg-recipient');
+      const currentCompose = selectCompose.value;
+      const currentFilter = selectFilter.value;
+
+      document.getElementById('directory-count').textContent =
+        `${appAccounts.length} compte${appAccounts.length > 1 ? 's' : ''} disponible${appAccounts.length > 1 ? 's' : ''}`;
+
+      const optionsHtml = appAccounts
+        .map(acc => `<option value="${acc.id}">${acc.nom} — ${acc.fonction || roleLabel(acc.role)}</option>`)
+        .join('');
+
+      selectCompose.innerHTML = `<option value="">Choisir un destinataire...</option>` + optionsHtml;
+      if ([...selectCompose.options].some(o => o.value === currentCompose)) {
+        selectCompose.value = currentCompose;
+      }
+
+      selectFilter.innerHTML = `<option value="ALL">Tous les destinataires</option>` + optionsHtml;
+      if ([...selectFilter.options].some(o => o.value === currentFilter)) {
+        selectFilter.value = currentFilter;
+      }
+    }
+
+    function setPilotagePeriod(period) {
+      activePilotagePeriod = period;
+      ['semaine', 'mois', 'annee'].forEach(p => {
+        const btn = document.getElementById(`p-btn-${p}`);
+        btn.className = p === period
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-bank-900 text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition';
+      });
+      renderPilotage();
+    }
+
+    function resetPilotageFilters() {
+      document.getElementById('p-filter-genre').value = 'ALL';
+      document.getElementById('p-filter-age').value = 'ALL';
+      document.getElementById('p-filter-contrat').value = 'ALL';
+      setPilotagePeriod('semaine');
+    }
+
+    function getFilteredPilotageDossiers() {
+      const genre = document.getElementById('p-filter-genre').value;
+      const ageProfile = document.getElementById('p-filter-age').value;
+      const contrat = document.getElementById('p-filter-contrat').value;
+
+      return demandes.filter(d => {
+        const matchPeriod = Array.isArray(d.scope) ? d.scope.includes(activePilotagePeriod) : true;
+        const matchGenre = genre === 'ALL' || d.sexe === genre;
+        const derivedProfil = d.profil || (typeof getAgeProfile === 'function' ? getAgeProfile(d.age) : 'adulte');
+        const matchAge = ageProfile === 'ALL' || derivedProfil === ageProfile;
+        const matchContrat = contrat === 'ALL' || d.contrat === contrat;
+        return matchPeriod && matchGenre && matchAge && matchContrat;
+      });
+    }
+
+    // Régression linéaire simple pour prévision statistique
+    function computeLinearForecast(values, stepsAhead = 2) {
+      const n = values.length;
+      if (!n) return { slope: 0, predictions: new Array(stepsAhead).fill(0) };
+      if (n === 1) return { slope: 0, predictions: new Array(stepsAhead).fill(values[0]) };
+
+      let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+      for (let i = 0; i < n; i++) {
+        sumX += i;
+        sumY += values[i];
+        sumXY += i * values[i];
+        sumXX += i * i;
+      }
+      const denom = n * sumXX - sumX * sumX;
+      const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+      const intercept = (sumY - slope * sumX) / n;
+
+      const predictions = [];
+      for (let k = 1; k <= stepsAhead; k++) {
+        const proj = Math.max(0, Math.round((intercept + slope * (n - 1 + k)) * 10) / 10);
+        predictions.push(proj);
+      }
+      return { slope: Math.round(slope * 100) / 100, predictions };
+    }
+
+    function buildSylvieDataResponse(topicOrQuestion) {
+      const filtered = getFilteredPilotageDossiers();
+      const total = filtered.length;
+      const volume = filtered.reduce((acc, d) => acc + (Number(d.montant) || 0), 0);
+      const accordes = filtered.filter(d => d.decision === 'Accordé' || d.decision === 'Accordé sous conditions').length;
+      const accordRate = total > 0 ? Math.round((accordes / total) * 100) : 0;
+      const fortCount = filtered.filter(d => d.risque === 'Fort').length;
+      const risqueRate = total > 0 ? Math.round((fortCount / total) * 100) : 0;
+
+      const creditMap = {};
+      filtered.forEach(d => {
+        const key = d.produit || 'Autre crédit';
+        creditMap[key] = (creditMap[key] || 0) + 1;
+      });
+      const topCredit = Object.entries(creditMap).sort((a, b) => b[1] - a[1])[0];
+
+      const forecast = computeLinearForecast(latestEvolutionCounts, 2);
+      const trendLabel = forecast.slope > 0.1
+        ? `hausse (+${forecast.slope}/pas)`
+        : forecast.slope < -0.1
+          ? `baisse (${forecast.slope}/pas)`
+          : 'stabilité';
+
+      const q = (topicOrQuestion || '').toLowerCase();
+
+      if (q.includes('pred') || q.includes('tendance') || q.includes('futur') || q.includes('data')) {
+        return `Modèle linéaire sur la période (${activePilotagePeriod}) : la courbe affiche une ${trendLabel}. Projection des 2 prochains pas : ~${forecast.predictions[0]} puis ~${forecast.predictions[1]} demandes (sur ${total} dossier(s) filtré(s), volume ${typeof formatFCFA === 'function' ? formatFCFA(volume) : volume + ' FCFA'}).`;
+      }
+
+      if (q.includes('risque') || q.includes('agent')) {
+        return `Sur ${total} dossier(s) : taux d'accord à ${accordRate} % et risque fort à ${risqueRate} %. Vérifie les dossiers à endettement > 33 % et compare les volumes accordés par agent sur le graphe dédié.`;
+      }
+
+      return `Lecture statistique (${activePilotagePeriod}) : ${total} demande(s) pour ${typeof formatFCFA === 'function' ? formatFCFA(volume) : volume + ' FCFA'}, taux d'accord ${accordRate} %, risque fort ${risqueRate} %.${topCredit ? ` Produit dominant : ${topCredit[0]} (${topCredit[1]}).` : ''} Tendance projetée : ${trendLabel} (~${forecast.predictions[0]} au prochain pas).`;
+    }
+
+    function renderSylvieDataChat() {
+      const box = document.getElementById('sylvie-data-messages');
+      if (!sylvieChatHistory.length) {
+        sylvieChatHistory.push({
+          sender: 'sylvie',
+          text: buildSylvieDataResponse('courbes')
+        });
+      }
+      box.innerHTML = sylvieChatHistory.map(m => `
+        <div class="p-2.5 rounded-xl ${m.sender === 'sylvie' ? 'bg-amber-50 border border-amber-200/80 text-slate-800' : 'bg-bank-900 text-white ml-4'} leading-relaxed">
+          <p class="text-[10px] font-bold uppercase tracking-wider mb-0.5 ${m.sender === 'sylvie' ? 'text-amber-800' : 'text-amber-300'}">
+            ${m.sender === 'sylvie' ? 'Sylvie + · Data Science' : 'Vous'}
+          </p>
+          <p>${m.text}</p>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function toggleSylvieDataChat() {
+      const el = document.getElementById('sylvie-data-bubble');
+      el.classList.toggle('hidden');
+      if (!el.classList.contains('hidden')) {
+        renderSylvieDataChat();
+      }
+    }
+
+    function askSylvieData(topic) {
+      const labelMap = {
+        courbes: 'Interprète les courbes et statistiques actuelles',
+        prediction: 'Quelle est la prédiction des tendances futures ?',
+        risques: 'Analyse des risques et des agents'
+      };
+      sylvieChatHistory.push({ sender: 'user', text: labelMap[topic] || topic });
+      sylvieChatHistory.push({ sender: 'sylvie', text: buildSylvieDataResponse(topic) });
+      renderSylvieDataChat();
+    }
+
+    function handleSylvieDataInput(event) {
+      event.preventDefault();
+      const input = document.getElementById('sylvie-data-input');
+      const text = input.value.trim();
+      if (!text) return;
+      sylvieChatHistory.push({ sender: 'user', text });
+      sylvieChatHistory.push({ sender: 'sylvie', text: buildSylvieDataResponse(text) });
+      input.value = '';
+      renderSylvieDataChat();
+    }
+
+    function updateCharts(filtered) {
+      const buckets = activePilotagePeriod === 'semaine'
+        ? ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+        : activePilotagePeriod === 'mois'
+          ? ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4']
+          : ['T1', 'T2', 'T3', 'T4'];
+
+      const countsByBucket = new Array(buckets.length).fill(0);
+      const amountsByBucket = new Array(buckets.length).fill(0);
+
+      filtered.forEach((d, idx) => {
+        const dt = d.createdAt ? new Date(d.createdAt) : null;
+        let bIdx = idx % buckets.length;
+        if (dt && !Number.isNaN(dt.getTime())) {
+          if (activePilotagePeriod === 'semaine') {
+            bIdx = (dt.getDay() + 6) % 7;
+          } else if (activePilotagePeriod === 'mois') {
+            bIdx = Math.min(3, Math.floor((dt.getDate() - 1) / 7));
+          } else {
+            bIdx = Math.min(3, Math.floor(dt.getMonth() / 3));
+          }
+        }
+        countsByBucket[bIdx] += 1;
+        amountsByBucket[bIdx] += Math.round((Number(d.montant) || 0) / 1000);
+      });
+
+      latestEvolutionCounts = [...countsByBucket];
+
+      if (charts.evolution) charts.evolution.destroy();
+      charts.evolution = new Chart(document.getElementById('chart-evolution'), {
+        type: 'line',
+        data: {
+          labels: buckets,
+          datasets: [
+            {
+              label: 'Nombre de demandes',
+              data: countsByBucket,
+              borderColor: '#0b192c',
+              backgroundColor: 'rgba(11, 25, 44, 0.12)',
+              tension: 0.35,
+              fill: true,
+              yAxisID: 'y'
+            },
+            {
+              label: 'Montant (milliers FCFA)',
+              data: amountsByBucket,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.08)',
+              tension: 0.35,
+              borderDash: [5, 5],
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { beginAtZero: true, position: 'left', ticks: { precision: 0 } },
+            y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false } }
+          }
+        }
+      });
+
+      const creditMap = {};
+      filtered.forEach(d => {
+        const key = d.produit || 'Autre crédit';
+        creditMap[key] = (creditMap[key] || 0) + 1;
+      });
+      const creditLabels = Object.keys(creditMap).length ? Object.keys(creditMap) : ['Aucune donnée'];
+      const creditValues = Object.keys(creditMap).length ? Object.values(creditMap) : [0];
+
+      if (charts.credits) charts.credits.destroy();
+      charts.credits = new Chart(document.getElementById('chart-credits'), {
+        type: 'bar',
+        data: {
+          labels: creditLabels,
+          datasets: [{
+            label: 'Demandes',
+            data: creditValues,
+            backgroundColor: ['#1e3a5f', '#059669', '#d97706', '#e11d48'],
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+
+      const agentStats = {};
+      filtered.forEach(d => {
+        const agentName = d.agentNom || d.agent || 'Moukengue Paul';
+        if (!agentStats[agentName]) {
+          agentStats[agentName] = { total: 0, accordes: 0 };
+        }
+        agentStats[agentName].total += 1;
+        if (d.decision === 'Accordé' || d.decision === 'Accordé sous conditions') {
+          agentStats[agentName].accordes += 1;
+        }
+      });
+      const agentNames = Object.keys(agentStats).length ? Object.keys(agentStats) : ['Moukengue Paul'];
+      const agentTotals = agentNames.map(n => agentStats[n]?.total || 0);
+      const agentApproved = agentNames.map(n => agentStats[n]?.accordes || 0);
+
+      if (charts.agents) charts.agents.destroy();
+      charts.agents = new Chart(document.getElementById('chart-agents'), {
+        type: 'bar',
+        data: {
+          labels: agentNames,
+          datasets: [
+            {
+              label: 'Dossiers traités',
+              data: agentTotals,
+              backgroundColor: '#0b192c',
+              borderRadius: 6
+            },
+            {
+              label: 'Accordés',
+              data: agentApproved,
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    function renderPilotage() {
+      const filtered = getFilteredPilotageDossiers();
+      const total = filtered.length;
+      const volume = filtered.reduce((acc, d) => acc + (Number(d.montant) || 0), 0);
+      const accordes = filtered.filter(d => d.decision === 'Accordé' || d.decision === 'Accordé sous conditions').length;
+      const refuses = filtered.filter(d => d.decision === 'Refusé').length;
+      const enCours = filtered.filter(d => d.decision !== 'Accordé' && d.decision !== 'Accordé sous conditions' && d.decision !== 'Refusé').length;
+      const arbitres = filtered.filter(d => Boolean(d.chefDecision)).length;
+
+      document.getElementById('kpi-p-total').textContent = String(total);
+      document.getElementById('kpi-p-volume').textContent = typeof formatFCFA === 'function' ? formatFCFA(volume) : `${volume} FCFA`;
+      document.getElementById('kpi-p-accordes').textContent = String(accordes);
+      document.getElementById('kpi-p-refuses').textContent = String(refuses);
+      document.getElementById('kpi-p-encours').textContent = String(enCours);
+      document.getElementById('kpi-p-arbitres').textContent = String(arbitres);
+
+      const accordRate = total > 0 ? Math.round((accordes / total) * 100) : 0;
+      const fortCount = filtered.filter(d => d.risque === 'Fort').length;
+      const risqueRate = total > 0 ? Math.round((fortCount / total) * 100) : 0;
+
+      let sumTe = 0;
+      let countTe = 0;
+      filtered.forEach(d => {
+        if (typeof evaluateSylvie === 'function') {
+          const ev = evaluateSylvie(d);
+          if (typeof ev.te === 'number' && !Number.isNaN(ev.te)) {
+            sumTe += ev.te;
+            countTe += 1;
+          }
+        }
+      });
+      const avgTe = countTe > 0 ? Math.min(100, Math.round((sumTe / countTe) * 10) / 10) : 0;
+
+      document.getElementById('gauge-accord-val').textContent = `${accordRate} %`;
+      document.getElementById('gauge-accord-bar').style.width = `${accordRate}%`;
+
+      document.getElementById('gauge-dette-val').textContent = `${avgTe} %`;
+      document.getElementById('gauge-dette-bar').style.width = `${Math.min(100, avgTe)}%`;
+
+      document.getElementById('gauge-risque-val').textContent = `${risqueRate} %`;
+      document.getElementById('gauge-risque-bar').style.width = `${risqueRate}%`;
+
+      updateCharts(filtered);
+
+      if (!document.getElementById('sylvie-data-bubble').classList.contains('hidden')) {
+        sylvieChatHistory = [{ sender: 'sylvie', text: buildSylvieDataResponse('courbes') }];
+        renderSylvieDataChat();
+      }
+    }
+
+    function resetChefFilters() {
+      document.getElementById('c-filter-risque').value = 'ALL';
+      document.getElementById('c-filter-decision').value = 'ALL';
+      renderDossiers();
+    }
+
+    function renderDossiers() {
+      const risqueFilter = document.getElementById('c-filter-risque').value;
+      const decisionFilter = document.getElementById('c-filter-decision').value;
+
+      const filtered = demandes.filter(d => {
+        const matchRisque = risqueFilter === 'ALL' || d.risque === risqueFilter;
+        const matchDecision = decisionFilter === 'ALL' || d.decision === decisionFilter;
+        return matchRisque && matchDecision;
+      });
+
+      const tbody = document.getElementById('chef-dossiers-tbody');
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Aucun dossier correspondant aux filtres.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(d => {
+        const scoreText = d.analysed && typeof d.score === 'number'
+          ? `<span class="font-bold text-bank-900">${d.score}/100</span> · <span class="text-xs font-semibold">${d.risque}</span>`
+          : `<span class="text-xs text-slate-400">Non analysé</span>`;
+
+        const badge = d.chefDecision
+          ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">${d.decision} · Chef</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-bank-100 text-bank-800">${d.decision}</span>`;
+
+        return `
+          <tr class="hover:bg-bank-50/70 transition">
+            <td class="py-3.5 px-4">
+              <p class="font-semibold text-bank-900">${d.client}</p>
+              <p class="text-[11px] text-slate-400">${d.ref} · ${d.age || '—'} ans</p>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
+              <p class="text-xs text-slate-400">${d.produit} · ${d.duree}m</p>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${scoreText}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                ${badge}
+                <button onclick="openArbitrageModal(${d.id})" class="px-3 py-1 rounded-lg bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+                  Arbitrer
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openArbitrageModal(id) {
+      const d = demandes.find(item => item.id === id);
+      if (!d) return;
+
+      currentDossierId = id;
+      const evalData = typeof evaluateSylvie === 'function'
+        ? evaluateSylvie(d)
+        : { mens: 0, te: 0, rav: 0, score: d.score ?? 0, risque: d.risque || 'Moyen' };
+
+      const analystNote = d.analystDecision?.commentaire
+        ? `<p class="text-xs text-slate-700 bg-bank-50 p-3 rounded-xl border border-slate-200/80"><strong class="text-bank-900">Note analyste :</strong> ${d.analystDecision.commentaire}</p>`
+        : '';
+
+      const currentDecision = d.chefDecision?.decision || d.decision || 'En cours';
+      const currentComment = d.chefDecision?.commentaire || '';
+
+      document.getElementById('arb-modal-title').textContent = `Arbitrage · ${d.client} (${d.ref})`;
+      document.getElementById('arb-modal-body').innerHTML = `
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Mensualité</span>
+            <strong class="text-bank-900">${formatFCFA(evalData.mens)}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Endettement</span>
+            <strong class="text-bank-900">${evalData.te.toFixed(1)} %</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
+            <span class="text-slate-500 block">Reste à vivre</span>
+            <strong class="text-bank-900">${formatFCFA(evalData.rav)}</strong>
+          </div>
+        </div>
+
+        ${analystNote}
+
+        <div class="space-y-3">
+          <div>
+            <label for="arb-decision" class="block text-xs font-semibold text-slate-700 mb-1">Décision / Arbitrage du chef de service *</label>
+            <select id="arb-decision" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+              <option value="Accordé" ${currentDecision === 'Accordé' ? 'selected' : ''}>Accordé</option>
+              <option value="Accordé sous conditions" ${currentDecision === 'Accordé sous conditions' ? 'selected' : ''}>Accordé sous conditions</option>
+              <option value="Complément requis" ${currentDecision === 'Complément requis' ? 'selected' : ''}>Complément requis</option>
+              <option value="Refusé" ${currentDecision === 'Refusé' ? 'selected' : ''}>Refusé</option>
+              <option value="En cours" ${currentDecision === 'En cours' ? 'selected' : ''}>En cours</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="arb-commentaire" class="block text-xs font-semibold text-slate-700 mb-1">Instruction / Motif d'arbitrage</label>
+            <textarea id="arb-commentaire" rows="3" placeholder="Précisez vos instructions pour l'analyste ou l'agent..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">${currentComment}</textarea>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('modal-arbitrage').classList.remove('hidden');
+    }
+
+    function closeArbitrageModal() {
+      document.getElementById('modal-arbitrage').classList.add('hidden');
+      currentDossierId = null;
+    }
+
+    function saveChefArbitrage() {
+      if (!currentDossierId) return;
+      const d = demandes.find(item => item.id === currentDossierId);
+      if (!d) return;
+
+      const decision = document.getElementById('arb-decision').value;
+      const commentaire = document.getElementById('arb-commentaire').value.trim();
+
+      d.decision = decision;
+      d.chefDecision = {
+        decision,
+        commentaire,
+        decidedAt: new Date().toISOString()
+      };
+
+      saveDossiers(demandes);
+      notifications = addNotification({
+        titre: `Arbitrage Chef · ${d.ref}`,
+        texte: `Décision "${decision}" enregistrée pour ${d.client}${commentaire ? ' — ' + commentaire : ''}.`
+      });
+
+      closeArbitrageModal();
+      renderNotifications();
+      renderDossiers();
+      renderPilotage();
+    }
+
+    function openMessageModalForCurrentDossier() {
+      const d = demandes.find(item => item.id === currentDossierId);
+      closeArbitrageModal();
+      switchTab('messages');
+      if (d) {
+        const dossierSelect = document.getElementById('msg-dossier');
+        if ([...dossierSelect.options].some(opt => opt.value === String(d.id))) {
+          dossierSelect.value = String(d.id);
+        }
+        document.getElementById('msg-objet').value = `Dossier ${d.ref} — ${d.client}`;
+        document.getElementById('msg-recipient').focus();
+      }
+    }
+
+    function populateDossierSelectForMail() {
+      const select = document.getElementById('msg-dossier');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">Aucun dossier lié</option>' +
+        demandes.map(d => `<option value="${d.id}">${d.ref} — ${d.client} (${formatFCFA(d.montant)})</option>`).join('');
+      if ([...select.options].some(opt => opt.value === currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function sendInternalMessage(event) {
+      event.preventDefault();
+      const recipientId = document.getElementById('msg-recipient').value;
+      const dossierId = document.getElementById('msg-dossier').value;
+      const objet = document.getElementById('msg-objet').value.trim();
+      const contenu = document.getElementById('msg-contenu').value.trim();
+
+      if (!recipientId || !objet || !contenu) return;
+
+      const recipient = appAccounts.find(acc => String(acc.id) === String(recipientId));
+      const dossier = dossierId ? demandes.find(d => String(d.id) === String(dossierId)) : null;
+
+      const msg = {
+        id: Date.now(),
+        recipientId: recipient ? recipient.id : recipientId,
+        recipientNom: recipient ? recipient.nom : 'Destinataire',
+        recipientFonction: recipient ? (recipient.fonction || roleLabel(recipient.role)) : '',
+        dossierRef: dossier ? dossier.ref : null,
+        clientNom: dossier ? dossier.client : null,
+        objet,
+        contenu,
+        sentAt: new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+      };
+
+      mailMessages = [msg, ...mailMessages];
+      expandedMessageId = msg.id;
+      saveInternalMessages(mailMessages);
+
+      notifications = addNotification({
+        titre: `Message envoyé à ${msg.recipientNom}`,
+        texte: `${msg.objet}${msg.dossierRef ? ' (' + msg.dossierRef + ')' : ''}`
+      });
+
+      document.getElementById('form-mail-message').reset();
+      renderInternalMessages();
+      renderNotifications();
+    }
+
+    function toggleExpandMessage(id) {
+      expandedMessageId = expandedMessageId === id ? null : id;
+      renderInternalMessages();
+    }
+
+    function renderInternalMessages() {
+      const listEl = document.getElementById('mail-messages-list');
+      const filterVal = document.getElementById('filter-msg-recipient').value;
+
+      document.getElementById('msg-count-badge').textContent = String(mailMessages.length);
+
+      const visibleMsgs = filterVal === 'ALL'
+        ? mailMessages
+        : mailMessages.filter(m => String(m.recipientId) === String(filterVal));
+
+      document.getElementById('thread-count').textContent = `(${visibleMsgs.length})`;
+
+      if (!visibleMsgs.length) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 py-10 text-center">Aucun message dans cette vue.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visibleMsgs.map(m => {
+        const isOpen = expandedMessageId === m.id;
+        return `
+          <div onclick="toggleExpandMessage(${m.id})" class="p-4 hover:bg-bank-50/80 cursor-pointer transition space-y-1.5">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-bank-900">À : ${m.recipientNom}</span>
+                  ${m.recipientFonction ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-bank-100 text-bank-800 font-medium">${m.recipientFonction}</span>` : ''}
+                  ${m.dossierRef ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">${m.dossierRef}</span>` : ''}
+                </div>
+                <p class="text-xs sm:text-sm font-semibold text-slate-800 mt-1 truncate">${m.objet}</p>
+              </div>
+              <span class="text-[11px] text-slate-400 whitespace-nowrap">${m.sentAt}</span>
+            </div>
+            <p class="text-xs text-slate-600 ${isOpen ? 'whitespace-pre-line leading-relaxed pt-1' : 'truncate'}">${m.contenu}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderNotifications() {
+      document.getElementById('notif-badge').textContent = String(notifications.length);
+      document.getElementById('notif-list').innerHTML = notifications.length
+        ? notifications.map(n => `
+            <li class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/80">
+              <p class="font-bold text-bank-900">${n.titre}</p>
+              <p class="text-slate-600 mt-0.5">${n.texte}</p>
+            </li>
+          `).join('')
+        : '<li class="text-xs text-slate-400 py-2">Aucune nouvelle notification.</li>';
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-panel').classList.toggle('hidden');
+    }
+
+    function clearNotifs() {
+      notifications = [];
+      saveNotifications(notifications);
+      renderNotifications();
+    }
+
+    function toggleSidebarMobile() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function switchTab(tab) {
+      ['pilotage', 'dossiers', 'messages'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition'
+          : 'w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition';
+      });
+      if (tab === 'pilotage') {
+        renderPilotage();
+      }
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    if (activeUser) {
+      demandes = getDossiers();
+      notifications = getNotifications();
+      mailMessages = getInternalMessages();
+      appAccounts = loadAppAccounts();
+
+      if (activeUser.nom) {
+        document.getElementById('user-name').textContent = activeUser.nom;
+      }
+      if (activeUser.fonction) {
+        document.getElementById('user-role-label').textContent = activeUser.fonction;
+        document.getElementById('user-role-mobile').textContent = activeUser.fonction;
+      }
+
+      populateRecipientSelects();
+      populateDossierSelectForMail();
+      renderPilotage();
+      renderDossiers();
+      renderInternalMessages();
+      renderNotifications();
+    }
+  </script>
+</body>
+</html>

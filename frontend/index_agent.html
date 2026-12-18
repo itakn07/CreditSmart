@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CreditSmart — Espace Agent Clientèle</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              900: '#0b192c',
+              800: '#13294b',
+              700: '#1e3a5f',
+              100: '#e8eef5',
+              50: '#f4f7fa'
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-bank-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barre supérieure bleue agrandie (h-20) -->
+  <header class="bg-bank-900 text-white shadow-md sticky top-0 z-30 border-b border-white/10">
+    <div class="h-20 px-4 sm:px-7 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5 min-w-0">
+        <button onclick="toggleSidebarMobile()" class="lg:hidden p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center font-bold text-base text-emerald-300 shrink-0">
+          CS
+        </div>
+
+        <div class="truncate">
+          <p class="text-base sm:text-lg font-bold text-white truncate leading-snug">
+            Bienvenue, <span id="user-name">Moukengue Paul</span>
+            <span class="hidden sm:inline font-normal text-sm text-emerald-300 ml-1">· <span id="user-role-label">Agent clientèle</span></span>
+          </p>
+          <p class="text-xs text-slate-300 truncate sm:hidden" id="user-role-mobile">Agent clientèle</p>
+          <p class="hidden sm:block text-xs text-slate-400">CreditSmart · Gestion &amp; pré-analyse crédit (Sylvie)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <div class="relative">
+          <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-bank-800 hover:bg-bank-700 text-slate-200 transition" aria-label="Notifications">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            <span id="notif-badge" class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">2</span>
+          </button>
+
+          <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-40">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Notifications</span>
+              <button onclick="clearNotifs()" class="text-[11px] text-bank-700 hover:underline font-medium">Tout marquer lu</button>
+            </div>
+            <ul id="notif-list" class="space-y-2 text-xs"></ul>
+          </div>
+        </div>
+
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-rose-500/20 hover:text-rose-200 border border-white/10 text-xs font-semibold transition">
+          <span>Déconnexion</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Corps : Sidebar à gauche + Contenu principal -->
+  <div class="flex-1 flex relative">
+
+    <!-- Sidebar gauche -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-20 z-20 w-64 bg-white border-r border-slate-200 flex flex-col justify-between p-4 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <div class="space-y-1.5">
+        <p class="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">Navigation</p>
+
+        <button id="nav-dashboard" onclick="switchTab('dashboard')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button id="nav-new" onclick="switchTab('new')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Nouvelle demande</span>
+        </button>
+
+        <button id="nav-history" onclick="switchTab('history')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Historique</span>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl bg-bank-50 border border-slate-200/80 space-y-1.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-xs font-bold text-bank-900">Assistant Sylvie</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Pré-analyse sur 100 pts (Vert, Orange, Rouge). Les dossiers Orange/Rouge partent vers l'analyste avec <strong>Sylvie +</strong>.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Zone principale -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto">
+
+      <!-- ==================== ONGLET 1 : DASHBOARD ==================== -->
+      <section id="tab-dashboard" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Dashboard des demandes</h1>
+            <p id="period-subtitle" class="text-xs sm:text-sm text-slate-500">Données de la semaine en cours</p>
+          </div>
+          <button onclick="switchTab('new')" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition self-start sm:self-auto">
+            <span>+ Nouvelle demande</span>
+          </button>
+        </div>
+
+        <!-- Barre de filtres : Période + Sexe + Profil d'âge + Statut d'analyse -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-1.5 bg-bank-50 p-1 rounded-xl border border-slate-200/80">
+            <button id="btn-period-semaine" onclick="setPeriod('semaine')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-bank-900 text-white transition">
+              Semaine
+            </button>
+            <button id="btn-period-mois" onclick="setPeriod('mois')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition">
+              Mois
+            </button>
+            <button id="btn-period-annee" onclick="setPeriod('annee')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition">
+              Année
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="filter-sexe" class="text-xs font-medium text-slate-500">Sexe</label>
+              <select id="filter-sexe" onchange="renderDashboard()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="F">Femme</option>
+                <option value="M">Homme</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="filter-profil" class="text-xs font-medium text-slate-500">Profil</label>
+              <select id="filter-profil" onchange="renderDashboard()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous profils</option>
+                <option value="jeune">Jeune adulte (18–29 ans)</option>
+                <option value="adulte">Adulte (30–54 ans)</option>
+                <option value="senior">Sénior (55 ans +)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="filter-analyse" class="text-xs font-medium text-slate-500">Analyse</label>
+              <select id="filter-analyse" onchange="renderDashboard()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="ANALYSED">Analysé</option>
+                <option value="NOT_ANALYSED">Non analysé</option>
+              </select>
+            </div>
+
+            <button onclick="resetFilters()" class="text-xs font-medium text-bank-700 hover:underline px-2 py-1">
+              Réinitialiser
+            </button>
+          </div>
+        </div>
+
+        <!-- KPIs filtrés -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Total demandes</p>
+            <p id="kpi-total" class="text-2xl font-bold text-bank-900 mt-1">0</p>
+            <p class="text-[11px] text-slate-400 mt-1">Selon filtres actifs</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Accordés</p>
+            <p id="kpi-accordes" class="text-2xl font-bold text-emerald-600 mt-1">0</p>
+            <p class="text-[11px] text-emerald-700 mt-1">Dossiers validés</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">Refusés</p>
+            <p id="kpi-refuses" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+            <p class="text-[11px] text-rose-700 mt-1">Hors critères / Risque élevé</p>
+          </div>
+
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+            <p class="text-xs font-medium text-slate-500">En cours analyste</p>
+            <p id="kpi-attente" class="text-2xl font-bold text-amber-600 mt-1">0</p>
+            <p class="text-[11px] text-amber-700 mt-1">Analyse Sylvie +</p>
+          </div>
+        </div>
+
+        <!-- Tableau des 20 derniers dossiers enregistrés -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-bank-900">20 derniers dossiers enregistrés</h2>
+              <p class="text-xs text-slate-500">Lancez l'analyse dynamique de Sylvie puis consultez le résultat ou transmettez à l'analyste</p>
+            </div>
+            <span id="dash-table-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-bank-50 text-bank-800 border border-slate-200/70 self-start sm:self-auto">
+              0 dossier affiché
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Réf / Client</th>
+                  <th class="py-3 px-4">Crédit</th>
+                  <th class="py-3 px-4">Score Sylvie</th>
+                  <th class="py-3 px-4">Résultat</th>
+                </tr>
+              </thead>
+              <tbody id="dash-dossiers-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ONGLET 2 : NOUVELLE DEMANDE ==================== -->
+      <section id="tab-new" class="hidden space-y-6">
+        <div>
+          <h1 class="text-xl font-bold text-bank-900">Enregistrer une nouvelle demande</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Saisie et enregistrement du dossier client dans CreditSmart</p>
+        </div>
+
+        <form id="form-new-demande" onsubmit="saveRequest(event)" class="max-w-3xl bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+          <div id="form-feedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="f-nom" class="block text-xs font-medium text-slate-600 mb-1">Nom complet du client *</label>
+              <input id="f-nom" type="text" required placeholder="Ex. Grâce Moukengue" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-telephone" class="block text-xs font-medium text-slate-600 mb-1">Téléphone client</label>
+              <input id="f-telephone" type="text" placeholder="Ex. +242 06 500 00 00" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-sexe" class="block text-xs font-medium text-slate-600 mb-1">Sexe</label>
+              <select id="f-sexe" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="F">Femme</option>
+                <option value="M">Homme</option>
+              </select>
+            </div>
+            <div>
+              <label for="f-age" class="block text-xs font-medium text-slate-600 mb-1">Âge du client *</label>
+              <input id="f-age" type="number" min="18" max="85" value="27" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-contrat" class="block text-xs font-medium text-slate-600 mb-1">Statut / Contrat</label>
+              <select id="f-contrat" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="cdi">CDI / Fonctionnaire</option>
+                <option value="cdd">CDD / Contrat renouvelable</option>
+                <option value="independant">Commerçant / Indépendant</option>
+              </select>
+            </div>
+            <div>
+              <label for="f-anciennete" class="block text-xs font-medium text-slate-600 mb-1">Ancienneté (mois)</label>
+              <input id="f-anciennete" type="number" min="0" value="24" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-moralite" class="block text-xs font-medium text-slate-600 mb-1">Historique / Moralité</label>
+              <select id="f-moralite" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="sain">Aucun incident (sain)</option>
+                <option value="leger">Léger retard régularisé</option>
+                <option value="alerte">Incident récent / À vérifier</option>
+                <option value="critique">Incident grave / Impayé actif</option>
+              </select>
+            </div>
+            <div>
+              <label for="f-salaire" class="block text-xs font-medium text-slate-600 mb-1">Salaire mensuel net (FCFA) *</label>
+              <input id="f-salaire" type="number" min="0" step="5000" value="350000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-autres-rev" class="block text-xs font-medium text-slate-600 mb-1">Autres revenus réguliers (FCFA)</label>
+              <input id="f-autres-rev" type="number" min="0" step="5000" value="20000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-charges" class="block text-xs font-medium text-slate-600 mb-1">Charges fixes mensuelles (FCFA)</label>
+              <input id="f-charges" type="number" min="0" step="5000" value="80000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-encours" class="block text-xs font-medium text-slate-600 mb-1">Mensualités crédits en cours (FCFA)</label>
+              <input id="f-encours" type="number" min="0" step="5000" value="20000" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-produit" class="block text-xs font-medium text-slate-600 mb-1">Type de crédit</label>
+              <select id="f-produit" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" onchange="onProduitChange()">
+                <option value="Crédit à la consommation|10.5|24">Crédit à la consommation (10.5%)</option>
+                <option value="Crédit d'équipement|9.0|36">Crédit d'équipement (9.0%)</option>
+                <option value="Avance sur salaire|7.5|3">Avance sur salaire (7.5%)</option>
+              </select>
+            </div>
+            <div>
+              <label for="f-montant" class="block text-xs font-medium text-slate-600 mb-1">Montant sollicité (FCFA) *</label>
+              <input id="f-montant" type="number" min="10000" step="25000" value="1000000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-duree" class="block text-xs font-medium text-slate-600 mb-1">Durée de remboursement (mois — modifiable) *</label>
+              <input id="f-duree" type="number" min="1" max="240" value="24" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+            <div>
+              <label for="f-garantie" class="block text-xs font-medium text-slate-600 mb-1">Garantie proposée</label>
+              <input id="f-garantie" type="text" value="Domiciliation salaire" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-bank-700 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-3 border-t border-slate-100">
+            <button type="button" onclick="resetNewRequestForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 transition">
+              Effacer
+            </button>
+            <button id="btn-submit-demande" type="submit" class="px-5 py-2.5 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+              Enregistrer la demande
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ==================== ONGLET 3 : HISTORIQUE ==================== -->
+      <section id="tab-history" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">Historique des demandes</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Toutes les demandes enregistrées par <strong id="history-agent-name">Moukengue Paul</strong></p>
+          </div>
+          <span id="history-table-count" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white text-bank-800 border border-slate-200 self-start sm:self-auto">
+            0 dossier
+          </span>
+        </div>
+
+        <!-- Barre de filtres Historique : Décision + Sexe + Profil + Statut d'analyse -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+              <label for="history-filter" class="text-xs font-medium text-slate-500">Décision</label>
+              <select id="history-filter" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Toutes les décisions</option>
+                <option value="Accordé">Accordé</option>
+                <option value="Refusé">Refusé</option>
+                <option value="En cours">En cours</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="history-filter-sexe" class="text-xs font-medium text-slate-500">Sexe</label>
+              <select id="history-filter-sexe" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="F">Femme</option>
+                <option value="M">Homme</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="history-filter-profil" class="text-xs font-medium text-slate-500">Profil</label>
+              <select id="history-filter-profil" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous profils</option>
+                <option value="jeune">Jeune adulte (18–29 ans)</option>
+                <option value="adulte">Adulte (30–54 ans)</option>
+                <option value="senior">Sénior (55 ans +)</option>
+              </select>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label for="history-filter-analyse" class="text-xs font-medium text-slate-500">Analyse</label>
+              <select id="history-filter-analyse" onchange="renderHistory()" class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 focus:ring-2 focus:ring-bank-700 focus:outline-none">
+                <option value="ALL">Tous</option>
+                <option value="ANALYSED">Analysé</option>
+                <option value="NOT_ANALYSED">Non analysé</option>
+              </select>
+            </div>
+          </div>
+
+          <button type="button" onclick="resetHistoryFilters()" class="text-xs font-medium text-bank-700 hover:underline px-2 py-1">
+            Réinitialiser
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-bank-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                  <th class="py-3 px-4">Référence</th>
+                  <th class="py-3 px-4">Client</th>
+                  <th class="py-3 px-4">Type &amp; Montant</th>
+                  <th class="py-3 px-4">Score / Risque</th>
+                  <th class="py-3 px-4">Décision</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODALE 1 : ANALYSE DYNAMIQUE DE SYLVIE ==================== -->
+  <div id="modal-analyse" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-bank-900 text-white flex items-center justify-between">
+        <div>
+          <p class="text-xs text-emerald-300 font-semibold">Assistant IA · Sylvie</p>
+          <h3 id="analyse-modal-title" class="text-base font-bold">Analyse du dossier</h3>
+        </div>
+        <button onclick="closeAnalyseModal()" class="text-slate-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="analyse-steps" class="space-y-2 text-xs text-slate-600 bg-bank-50 p-3.5 rounded-xl border border-slate-200/70"></div>
+
+        <div id="analyse-result-box" class="hidden space-y-3 pt-1">
+          <div class="flex items-center justify-between bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div>
+              <span class="text-xs text-slate-500 block">Score attribué par Sylvie</span>
+              <strong id="analyse-score" class="text-xl font-bold text-bank-900">—</strong>
+            </div>
+            <span id="analyse-badge" class="px-3 py-1 rounded-full text-xs font-bold">—</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/60">
+              <span class="text-slate-500 block">Mensualité</span>
+              <strong id="analyse-mensualite" class="text-bank-900">—</strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/60">
+              <span class="text-slate-500 block">Endettement</span>
+              <strong id="analyse-te" class="text-bank-900">—</strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/60">
+              <span class="text-slate-500 block">Reste à vivre</span>
+              <strong id="analyse-rav" class="text-bank-900">—</strong>
+            </div>
+          </div>
+
+          <p id="analyse-comment" class="text-xs sm:text-sm text-slate-700 bg-emerald-50/50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button onclick="closeAnalyseModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+            Fermer
+          </button>
+          <button id="btn-send-analyst-modal" onclick="sendToAnalystFromModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">
+            Envoyer à l'analyste (Sylvie +)
+          </button>
+          <button id="btn-save-analyse" onclick="saveSylvieAnalysis()" disabled class="px-4 py-2 rounded-xl bg-emerald-600 disabled:opacity-40 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+            Enregistrer les résultats
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE 2 : VOIR LES RÉSULTATS DE SYLVIE ==================== -->
+  <div id="modal-resultat" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 bg-bank-900 text-white flex items-center justify-between">
+        <div>
+          <p class="text-xs text-emerald-300 font-semibold">Rapport Sylvie</p>
+          <h3 id="res-modal-title" class="text-base font-bold">Résultats de l'analyse</h3>
+        </div>
+        <button onclick="closeResultModal()" class="text-slate-300 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <div id="res-modal-body" class="p-6 space-y-4 text-xs sm:text-sm"></div>
+
+      <div id="res-modal-footer" class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5"></div>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/scoring.js"></script>
+  <script src="js/store.js"></script>
+  <script>
+    const activeUser = typeof requireRole === 'function'
+      ? requireRole(['agent_client'])
+      : { id: null, nom: 'Moukengue Paul', fonction: 'Agent clientèle' };
+
+    const currentAgent = {
+      id: activeUser?.id || null,
+      nom: activeUser?.nom || 'Moukengue Paul',
+      fonction: activeUser?.fonction || 'Agent clientèle'
+    };
+
+    let activePeriod = 'semaine';
+    let activeAnalysisId = null;
+    let draftAnalysis = null;
+    let demandes = [];
+    let notifications = [];
+
+    function profileLabel(profil) {
+      if (profil === 'jeune') return 'Jeune adulte';
+      if (profil === 'adulte') return 'Adulte';
+      if (profil === 'senior') return 'Sénior';
+      return 'Non défini';
+    }
+
+    function buildSylvieNote(d, evalRes) {
+      if (evalRes.synthese) return evalRes.synthese;
+      const { score, risque, couleur, te, rav } = evalRes;
+      if (couleur === 'Vert') {
+        return `Sylvie confirme un profil ${risque.toLowerCase()} (${score}/100) avec un taux d'endettement de ${te.toFixed(1)} % et un reste à vivre de ${formatFCFA(rav)}. Recommandation : traitement standard en agence.`;
+      }
+      if (couleur === 'Orange') {
+        return `Sylvie signale une vigilance modérée (${score}/100, endettement ${te.toFixed(1)} %, reste à vivre ${formatFCFA(rav)}). Transmission à l'analyste avec Sylvie + recommandée.`;
+      }
+      return `Sylvie alerte sur un risque élevé (${score}/100, endettement ${te.toFixed(1)} %, reste à vivre ${formatFCFA(rav)}). Analyse approfondie par l'analyste requise.`;
+    }
+
+    async function evaluateDossier(d) {
+      const res = await evaluateSylvie(d);
+      const badgeCls = res.couleur === 'Vert'
+        ? 'bg-emerald-100 text-emerald-800'
+        : res.couleur === 'Orange'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-rose-100 text-rose-800';
+      return {
+        ...res,
+        badgeCls,
+        note: buildSylvieNote(d, res)
+      };
+    }
+
+    function canSendToAnalyst(d) {
+      return Boolean(d.analysed) && (d.risque === 'Moyen' || d.risque === 'Fort');
+    }
+
+    function sendToAnalyst(id) {
+      const d = demandes.find(item => Number(item.id) === Number(id));
+      if (!d) return;
+
+      if (draftAnalysis && Number(activeAnalysisId) === Number(id)) {
+        d.score = draftAnalysis.score;
+        d.risque = draftAnalysis.risque;
+        d.couleur = draftAnalysis.couleur;
+        d.sylvieNote = draftAnalysis.note;
+        d.analysed = true;
+      }
+
+      d.sentToAnalyst = true;
+      if (d.decision === 'Accordé') {
+        d.decision = 'En cours';
+      }
+
+      saveDossiers(demandes);
+      notifications = addNotification({
+        titre: `Transmis analyste · ${d.ref}`,
+        texte: `Dossier ${d.client} (risque ${d.risque}) envoyé pour analyse profonde (Sylvie +).`
+      });
+
+      closeAnalyseModal();
+      closeResultModal();
+      renderNotifications();
+      renderDashboard();
+      renderHistory();
+    }
+
+    function sendToAnalystFromModal() {
+      if (activeAnalysisId) {
+        sendToAnalyst(activeAnalysisId);
+      }
+    }
+
+    function setPeriod(period) {
+      activePeriod = period;
+      ['semaine', 'mois', 'annee'].forEach(p => {
+        const btn = document.getElementById(`btn-period-${p}`);
+        btn.className = p === period
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-bank-900 text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-bank-900 transition';
+      });
+      renderDashboard();
+    }
+
+    function resetFilters() {
+      document.getElementById('filter-sexe').value = 'ALL';
+      document.getElementById('filter-profil').value = 'ALL';
+      document.getElementById('filter-analyse').value = 'ALL';
+      setPeriod('semaine');
+    }
+
+    function resetHistoryFilters() {
+      document.getElementById('history-filter').value = 'ALL';
+      document.getElementById('history-filter-sexe').value = 'ALL';
+      document.getElementById('history-filter-profil').value = 'ALL';
+      document.getElementById('history-filter-analyse').value = 'ALL';
+      renderHistory();
+    }
+
+    function renderDashboard() {
+      const sexe = document.getElementById('filter-sexe').value;
+      const profil = document.getElementById('filter-profil').value;
+      const analyseFilter = document.getElementById('filter-analyse').value;
+
+      const labelMap = {
+        semaine: 'Données de la semaine en cours',
+        mois: 'Données du mois en cours',
+        annee: 'Données de l\'année en cours'
+      };
+      document.getElementById('period-subtitle').textContent = labelMap[activePeriod];
+
+      const filtered = demandes.filter(d => {
+        const isAnalysed = Boolean(d.analysed || typeof d.score === 'number');
+        const matchPeriod = Array.isArray(d.scope) ? d.scope.includes(activePeriod) : true;
+        const matchSexe = sexe === 'ALL' || d.sexe === sexe;
+        const matchProfil = profil === 'ALL' || d.profil === profil;
+        const matchAnalyse = analyseFilter === 'ALL'
+          || (analyseFilter === 'ANALYSED' && isAnalysed)
+          || (analyseFilter === 'NOT_ANALYSED' && !isAnalysed);
+        return matchPeriod && matchSexe && matchProfil && matchAnalyse;
+      });
+
+      const accordes = filtered.filter(d => d.decision === 'Accordé').length;
+      const refuses = filtered.filter(d => d.decision === 'Refusé').length;
+      const enCours = filtered.filter(d => d.decision === 'En cours').length;
+
+      document.getElementById('kpi-total').textContent = String(filtered.length);
+      document.getElementById('kpi-accordes').textContent = String(accordes);
+      document.getElementById('kpi-refuses').textContent = String(refuses);
+      document.getElementById('kpi-attente').textContent = String(enCours);
+
+      const latest20 = filtered.slice(0, 20);
+      document.getElementById('dash-table-count').textContent =
+        `${latest20.length} dossier${latest20.length > 1 ? 's' : ''} (max 20)`;
+
+      const tbody = document.getElementById('dash-dossiers-tbody');
+      if (latest20.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-8 text-center text-slate-400 text-xs">Aucun dossier ne correspond aux filtres sélectionnés.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = latest20.map(d => {
+        const isAnalysed = Boolean(d.analysed || typeof d.score === 'number');
+        const scoreLabel = isAnalysed && typeof d.score === 'number'
+          ? `<span class="font-bold text-bank-900 mr-1.5">${d.score}/100</span>`
+          : `<span class="text-xs text-slate-400 mr-1.5">Non analysé</span>`;
+
+        const analyseBtnLabel = isAnalysed ? 'Ré-analyser' : 'Analyser';
+
+        const analystAction = canSendToAnalyst({ ...d, analysed: isAnalysed })
+          ? (d.sentToAnalyst
+              ? `<span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-[11px] font-semibold">Transmis analyste</span>`
+              : `<button onclick="sendToAnalyst(${d.id})" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Envoyer à l'analyste</button>`)
+          : '';
+
+        const voirBtn = isAnalysed
+          ? `<button onclick="openResultModal(${d.id})" class="px-2.5 py-1 rounded-lg bg-bank-100 hover:bg-bank-800 hover:text-white text-bank-900 text-xs font-semibold transition">Voir</button>`
+          : `<span class="text-[11px] text-slate-400 italic">En attente</span>`;
+
+        return `
+          <tr class="hover:bg-bank-50/70 transition">
+            <td class="py-3.5 px-4">
+              <p class="font-semibold text-bank-900">${d.client}</p>
+              <p class="text-[11px] text-slate-400">${d.ref} · ${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)}</p>
+            </td>
+            <td class="py-3.5 px-4">
+              <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
+              <p class="text-xs text-slate-400">${d.produit} · ${d.duree}m</p>
+            </td>
+            <td class="py-3.5 px-4">
+              <div class="flex items-center flex-wrap gap-1.5">
+                ${scoreLabel}
+                <button onclick="openAnalyseModal(${d.id})" class="px-3 py-1 rounded-lg bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold transition">
+                  ${analyseBtnLabel}
+                </button>
+                ${analystAction}
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2">
+                ${decisionBadge(d.decision)}
+                ${voirBtn}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function openAnalyseModal(id) {
+      const d = demandes.find(item => Number(item.id) === Number(id));
+      if (!d) return;
+
+      activeAnalysisId = id;
+      draftAnalysis = null;
+
+      document.getElementById('analyse-modal-title').textContent = `Analyse Sylvie · ${d.ref} (${d.client})`;
+      document.getElementById('analyse-result-box').classList.add('hidden');
+      document.getElementById('btn-save-analyse').disabled = true;
+      document.getElementById('btn-send-analyst-modal').classList.add('hidden');
+
+      const stepsBox = document.getElementById('analyse-steps');
+      stepsBox.innerHTML = `
+        <p id="step-1" class="flex items-center gap-2 font-medium text-bank-900"><span>⏳</span> Connexion au moteur Sylvie (API / Python)...</p>
+        <p id="step-2" class="flex items-center gap-2 text-slate-400"><span>•</span> Calcul du taux d'endettement et du reste à vivre...</p>
+        <p id="step-3" class="flex items-center gap-2 text-slate-400"><span>•</span> Scoring sur 100 et qualification du risque par Sylvie...</p>
+      `;
+
+      document.getElementById('modal-analyse').classList.remove('hidden');
+
+      try {
+        const res = await evaluateDossier(d);
+        if (Number(activeAnalysisId) !== Number(id)) return;
+
+        draftAnalysis = res;
+
+        document.getElementById('step-1').innerHTML = '<span>✅</span> Revenus, charges et encours vérifiés.';
+        document.getElementById('step-2').className = 'flex items-center gap-2 font-medium text-bank-900';
+        document.getElementById('step-2').innerHTML = '<span>✅</span> Taux d\'endettement et reste à vivre calculés.';
+        document.getElementById('step-3').className = 'flex items-center gap-2 font-medium text-bank-900';
+        document.getElementById('step-3').innerHTML = `<span>✅</span> Analyse Sylvie terminée (${res.source === 'backend' ? 'MySQL + IA' : 'secours local'}).`;
+
+        document.getElementById('analyse-score').textContent = `${res.score} / 100`;
+        const badge = document.getElementById('analyse-badge');
+        badge.className = `px-3 py-1 rounded-full text-xs font-bold ${res.badgeCls}`;
+        badge.textContent = `Risque ${res.risque} · ${res.couleur}`;
+
+        document.getElementById('analyse-mensualite').textContent = formatFCFA(res.mens);
+        document.getElementById('analyse-te').textContent = `${Number(res.te || 0).toFixed(1)} %`;
+        document.getElementById('analyse-rav').textContent = formatFCFA(res.rav);
+        document.getElementById('analyse-comment').textContent = res.note;
+
+        document.getElementById('analyse-result-box').classList.remove('hidden');
+        document.getElementById('btn-save-analyse').disabled = false;
+
+        const analystBtn = document.getElementById('btn-send-analyst-modal');
+        if (res.risque === 'Moyen' || res.risque === 'Fort') {
+          analystBtn.textContent = d.sentToAnalyst ? 'Déjà transmis à l\'analyste' : 'Envoyer à l\'analyste (Sylvie +)';
+          analystBtn.disabled = !!d.sentToAnalyst;
+          analystBtn.classList.remove('hidden');
+        }
+      } catch (err) {
+        console.error('Erreur analyse Sylvie :', err);
+        stepsBox.innerHTML = `<p class="text-rose-600 font-medium">Erreur lors de l'analyse Sylvie : ${err.message || 'échec'}</p>`;
+      }
+    }
+
+    async function saveSylvieAnalysis() {
+      if (!activeAnalysisId || !draftAnalysis) return;
+      const d = demandes.find(item => Number(item.id) === Number(activeAnalysisId));
+      if (!d) return;
+
+      d.score = draftAnalysis.score;
+      d.risque = draftAnalysis.risque;
+      d.couleur = draftAnalysis.couleur;
+      d.sylvieNote = draftAnalysis.note;
+      d.analysed = true;
+
+      if (draftAnalysis.couleur === 'Vert' && d.decision === 'En cours') {
+        d.decision = 'Accordé';
+      }
+
+      saveDossiers(demandes);
+      closeAnalyseModal();
+      renderDashboard();
+      renderHistory();
+      if (typeof syncDossiersFromApi === 'function') {
+        try {
+          demandes = await syncDossiersFromApi();
+          renderDashboard();
+          renderHistory();
+        } catch (_) {}
+      }
+    }
+
+    function closeAnalyseModal() {
+      document.getElementById('modal-analyse').classList.add('hidden');
+      activeAnalysisId = null;
+      draftAnalysis = null;
+    }
+
+    async function openResultModal(id) {
+      const d = demandes.find(item => Number(item.id) === Number(id));
+      if (!d) return;
+
+      const evalData = await evaluateDossier(d);
+      document.getElementById('res-modal-title').textContent = `Résultats Sylvie · ${d.client} (${d.ref})`;
+
+      const transmissionBanner = d.sentToAnalyst
+        ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
+             Dossier transmis à l'analyste pour analyse profonde (<strong>Sylvie +</strong>).
+           </div>`
+        : '';
+
+      document.getElementById('res-modal-body').innerHTML = `
+        <div class="flex items-center justify-between bg-bank-50 p-4 rounded-xl border border-slate-200/80">
+          <div>
+            <p class="text-xs text-slate-500">Score &amp; Niveau de risque</p>
+            <p class="text-lg font-bold text-bank-900 mt-0.5">${d.score ?? evalData.score} / 100 · <span class="text-sm font-semibold">${d.risque || evalData.risque} (${d.couleur || evalData.couleur})</span></p>
+          </div>
+          ${decisionBadge(d.decision)}
+        </div>
+
+        ${transmissionBanner}
+
+        <div class="grid grid-cols-3 gap-2.5 text-xs">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+            <span class="text-slate-500 block">Mensualité</span>
+            <strong class="text-bank-900">${formatFCFA(evalData.mens)}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+            <span class="text-slate-500 block">Endettement</span>
+            <strong class="text-bank-900">${Number(evalData.te || 0).toFixed(1)} %</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/60">
+            <span class="text-slate-500 block">Reste à vivre</span>
+            <strong class="text-bank-900">${formatFCFA(evalData.rav)}</strong>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-1">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Synthèse de Sylvie</p>
+          <p class="text-slate-700 leading-relaxed">${d.sylvieNote || evalData.note}</p>
+        </div>
+      `;
+
+      const footer = document.getElementById('res-modal-footer');
+      const canSend = (d.risque === 'Moyen' || d.risque === 'Fort') && !d.sentToAnalyst;
+      footer.innerHTML = `
+        ${canSend ? `<button onclick="sendToAnalyst(${d.id})" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">Envoyer à l'analyste</button>` : ''}
+        <button onclick="closeResultModal()" class="px-4 py-2 rounded-xl bg-bank-900 hover:bg-bank-800 text-white text-xs font-semibold">
+          Fermer
+        </button>
+      `;
+
+      document.getElementById('modal-resultat').classList.remove('hidden');
+    }
+
+    function closeResultModal() {
+      document.getElementById('modal-resultat').classList.add('hidden');
+    }
+
+    function onProduitChange() {
+      const [, , durReco] = document.getElementById('f-produit').value.split('|');
+      document.getElementById('f-duree').value = durReco;
+    }
+
+    function resetNewRequestForm() {
+      document.getElementById('form-new-demande').reset();
+      onProduitChange();
+      const fb = document.getElementById('form-feedback');
+      if (fb) fb.classList.add('hidden');
+    }
+
+    function showFormFeedback(message, isError = false) {
+      const fb = document.getElementById('form-feedback');
+      if (!fb) return;
+      fb.textContent = message;
+      fb.className = isError
+        ? 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200'
+        : 'rounded-xl px-3.5 py-2.5 text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+      fb.classList.remove('hidden');
+    }
+
+    // Enregistrement réel dans MySQL via createDossier()
+    async function saveRequest(event) {
+      if (event) event.preventDefault();
+
+      const client = document.getElementById('f-nom').value.trim();
+      if (!client) {
+        document.getElementById('f-nom').focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-demande');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Enregistrement...';
+      }
+
+      const [prodNom, tauxStr] = document.getElementById('f-produit').value.split('|');
+      const age = parseInt(document.getElementById('f-age').value, 10) || 27;
+      const profil = typeof getAgeProfile === 'function' ? getAgeProfile(age) : 'adulte';
+
+      const inputPayload = {
+        client,
+        telephone: document.getElementById('f-telephone')?.value.trim() || '',
+        sexe: document.getElementById('f-sexe').value === 'M' ? 'M' : 'F',
+        age,
+        profil,
+        contrat: document.getElementById('f-contrat').value,
+        anciennete: Math.max(0, parseInt(document.getElementById('f-anciennete').value, 10) || 0),
+        moralite: document.getElementById('f-moralite').value,
+        salaire: Math.max(0, parseFloat(document.getElementById('f-salaire').value) || 0),
+        autresRev: Math.max(0, parseFloat(document.getElementById('f-autres-rev').value) || 0),
+        charges: Math.max(0, parseFloat(document.getElementById('f-charges').value) || 0),
+        encours: Math.max(0, parseFloat(document.getElementById('f-encours').value) || 0),
+        produit: prodNom,
+        taux: parseFloat(tauxStr) || 10.5,
+        montant: Math.max(0, parseFloat(document.getElementById('f-montant').value) || 0),
+        duree: Math.max(1, parseInt(document.getElementById('f-duree').value, 10) || 12),
+        garantie: document.getElementById('f-garantie')?.value.trim() || 'Domiciliation salaire',
+        agent_id: currentAgent.id
+      };
+
+      try {
+        const result = await createDossier(inputPayload);
+        demandes = result.dossiers || [result.dossier, ...demandes];
+        notifications = getNotifications();
+
+        showFormFeedback(`Dossier ${result.dossier.ref} enregistré dans MySQL.`);
+        resetNewRequestForm();
+        renderDashboard();
+        renderHistory();
+        renderNotifications();
+        switchTab('history');
+      } catch (err) {
+        console.error('Erreur saveRequest :', err);
+        showFormFeedback(err.message || 'Impossible d’enregistrer le dossier dans MySQL.', true);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Enregistrer la demande';
+        }
+      }
+    }
+
+    function decisionBadge(decision) {
+      if (decision === 'Accordé') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Accordé</span>';
+      }
+      if (decision === 'Refusé') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800">Refusé</span>';
+      }
+      return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">En cours</span>';
+    }
+
+    function riskBadge(couleur, risque, score, analysed) {
+      if (!analysed || typeof score !== 'number') {
+        return '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Non analysé</span>';
+      }
+      const cls = couleur === 'Vert'
+        ? 'bg-emerald-100 text-emerald-800'
+        : couleur === 'Orange'
+          ? 'bg-amber-100 text-amber-800'
+          : 'bg-rose-100 text-rose-800';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${cls}">${risque} · ${score}/100</span>`;
+    }
+
+    function renderHistory() {
+      const decisionFilter = document.getElementById('history-filter').value;
+      const sexeFilter = document.getElementById('history-filter-sexe').value;
+      const profilFilter = document.getElementById('history-filter-profil').value;
+      const analyseFilter = document.getElementById('history-filter-analyse').value;
+
+      const rows = demandes.filter(d => {
+        const isAnalysed = Boolean(d.analysed || typeof d.score === 'number');
+        const matchDecision = decisionFilter === 'ALL' || d.decision === decisionFilter;
+        const matchSexe = sexeFilter === 'ALL' || d.sexe === sexeFilter;
+        const matchProfil = profilFilter === 'ALL' || d.profil === profilFilter;
+        const matchAnalyse = analyseFilter === 'ALL'
+          || (analyseFilter === 'ANALYSED' && isAnalysed)
+          || (analyseFilter === 'NOT_ANALYSED' && !isAnalysed);
+        return matchDecision && matchSexe && matchProfil && matchAnalyse;
+      });
+
+      document.getElementById('history-table-count').textContent =
+        `${rows.length} dossier${rows.length > 1 ? 's' : ''}`;
+
+      document.getElementById('history-tbody').innerHTML = rows.length
+        ? rows.map(d => {
+            const isAnalysed = Boolean(d.analysed || typeof d.score === 'number');
+            return `
+              <tr class="hover:bg-bank-50/70 transition">
+                <td class="py-3.5 px-4 font-semibold text-bank-900 whitespace-nowrap">${d.ref}</td>
+                <td class="py-3.5 px-4 font-medium text-slate-800">
+                  <p>${d.client}</p>
+                  <p class="text-[11px] text-slate-400">${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)} (${d.age} ans)</p>
+                </td>
+                <td class="py-3.5 px-4 text-slate-600">
+                  <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
+                  <p class="text-xs text-slate-400">${d.produit} · ${d.duree} mois</p>
+                </td>
+                <td class="py-3.5 px-4 whitespace-nowrap">${riskBadge(d.couleur, d.risque, d.score, isAnalysed)}</td>
+                <td class="py-3.5 px-4 whitespace-nowrap">${decisionBadge(d.decision)}</td>
+              </tr>
+            `;
+          }).join('')
+        : '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Aucune demande enregistrée pour ces filtres.</td></tr>';
+    }
+
+    function renderNotifications() {
+      document.getElementById('notif-badge').textContent = String(notifications.length);
+      document.getElementById('notif-list').innerHTML = notifications.length
+        ? notifications.map(n => `
+            <li class="p-2.5 rounded-xl bg-bank-50 border border-slate-200/80">
+              <p class="font-bold text-bank-900">${n.titre}</p>
+              <p class="text-slate-600 mt-0.5">${n.texte}</p>
+            </li>
+          `).join('')
+        : '<li class="text-xs text-slate-400 py-2">Aucune nouvelle notification.</li>';
+    }
+
+    function toggleNotifications() {
+      document.getElementById('notif-panel').classList.toggle('hidden');
+    }
+
+    function clearNotifs() {
+      notifications = [];
+      saveNotifications(notifications);
+      renderNotifications();
+    }
+
+    function toggleSidebarMobile() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function switchTab(tab) {
+      ['dashboard', 'new', 'history'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        btn.className = t === tab
+          ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-bank-900 text-white transition'
+          : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-bank-50 hover:text-bank-900 transition';
+      });
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+
+    async function initAgentPage() {
+      demandes = getDossiers();
+      notifications = getNotifications();
+
+      document.getElementById('user-name').textContent = currentAgent.nom;
+      document.getElementById('user-role-label').textContent = currentAgent.fonction;
+      document.getElementById('user-role-mobile').textContent = currentAgent.fonction;
+      document.getElementById('history-agent-name').textContent = currentAgent.nom;
+
+      renderDashboard();
+      renderHistory();
+      renderNotifications();
+
+      if (typeof syncDossiersFromApi === 'function') {
+        try {
+          demandes = await syncDossiersFromApi();
+          renderDashboard();
+          renderHistory();
+        } catch (err) {
+          console.warn('Synchronisation initiale API indisponible, cache local utilisé :', err.message);
+        }
+      }
+    }
+
+    if (activeUser) {
+      initAgentPage();
+    }
+  </script>
+</body>
+</html>
