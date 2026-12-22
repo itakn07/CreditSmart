@@ -1,6 +1,8 @@
 import sys
 import json
 import numpy as np
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.linear_model import LogisticRegression
 
 
@@ -35,7 +37,10 @@ def entrainer_modele():
     ])
     y_train = np.array([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1])
 
-    modele = LogisticRegression()
+    modele = make_pipeline(
+        StandardScaler(),
+        LogisticRegression(C=0.5, max_iter=1000)
+    )
     modele.fit(X_train, y_train)
     return modele
 
@@ -45,21 +50,27 @@ def predire_dossier(dossier, te_max=33.0):
     charges = max(0.0, float(dossier.get("charges", 0) or 0))
     montant = max(0.0, float(dossier.get("montant", 0) or 0))
     duree = max(1, int(dossier.get("duree", 24) or 24))
+    taux_annuel = float(dossier.get("taux_annuel", 8.5) or 8.5)
 
-    mensualite = calculer_mensualite(montant, duree)
-    te = ((charges + mensualite) / revenu) * 100.0
+    mensualite = calculer_mensualite(montant, duree, taux_annuel)
+    charges_totales = charges + mensualite
+    te = (charges_totales / revenu) * 100.0
+    reste_a_vivre = revenu - charges_totales
     ratio_annuel = montant / (revenu * 12.0)
 
     modele = entrainer_modele()
     features = np.array([[te, ratio_annuel, duree]])
     proba_risque = float(modele.predict_proba(features)[0][1])
 
-    score_sante = int(round(max(0.0, min(100.0, (1.0 - proba_risque) * 100.0))))
+    # Score nuancé : combinaison régression logistique (calibrée) + garde-fou endettement
+    score_ml = (1.0 - proba_risque) * 100.0
+    penalite_te = max(0.0, (te - te_max) * 1.2)
+    score_sante = int(round(max(0.0, min(100.0, score_ml - penalite_te))))
 
-    if proba_risque >= 0.65 or te > te_max + 12:
+    if proba_risque >= 0.70 or te > te_max + 15 or reste_a_vivre < 0:
         risque = "Fort"
         recommandation = "Refusé"
-    elif proba_risque >= 0.35 or te > te_max:
+    elif proba_risque >= 0.35 or te > te_max or reste_a_vivre < 50000:
         risque = "Moyen"
         recommandation = "Accordé sous conditions"
     else:
@@ -67,10 +78,11 @@ def predire_dossier(dossier, te_max=33.0):
         recommandation = "Accordé"
 
     return {
-        "moteur": "scikit-learn LogisticRegression",
+        "moteur": "scikit-learn LogisticRegression (StandardScaler)",
         "mensualite": int(round(mensualite)),
         "te_pct": round(te, 1),
         "te_max_pct": te_max,
+        "reste_a_vivre_xaf": int(round(reste_a_vivre)),
         "probabilite_risque": round(proba_risque, 3),
         "score_ia": score_sante,
         "risque": risque,
@@ -78,7 +90,7 @@ def predire_dossier(dossier, te_max=33.0):
     }
 
 
-    def analyser_stress_plus(dossier, choc_revenu_pct=15.0, choc_taux_pts=2.0, te_max=33.0):
+def analyser_stress_plus(dossier, choc_revenu_pct=15.0, choc_taux_pts=2.0, te_max=33.0):
     revenu_init = max(1.0, float(dossier.get("revenu", 0) or 0))
     charges_init = max(0.0, float(dossier.get("charges", 0) or 0))
     montant = max(0.0, float(dossier.get("montant", 0) or 0))
@@ -99,9 +111,11 @@ def predire_dossier(dossier, te_max=33.0):
     modele = entrainer_modele()
     proba_choc = float(modele.predict_proba(np.array([[te_stresse, ratio_annuel_stresse, duree]]))[0][1])
 
-    score_plus = int(round(max(0.0, min(100.0, (1.0 - proba_choc) * 100.0))))
+    score_ml_plus = (1.0 - proba_choc) * 100.0
+    penalite_te_plus = max(0.0, (te_stresse - te_max) * 1.2)
+    score_plus = int(round(max(0.0, min(100.0, score_ml_plus - penalite_te_plus))))
 
-    if te_stresse > te_max + 12 or marge_securite < 0 or proba_choc >= 0.65:
+    if te_stresse > te_max + 15 or marge_securite < 0 or proba_choc >= 0.70:
         avis_expert = "Défavorable sous stress"
         conditions = "Montant trop élevé ou marge insuffisante en cas de choc : réduire le montant ou exiger une garantie solide."
     elif te_stresse > te_max or marge_securite < 50000 or proba_choc >= 0.35:
@@ -125,7 +139,14 @@ def predire_dossier(dossier, te_max=33.0):
 
 
 if __name__ == "__main__":
-    default_payload = {"mode": "sylvie", "revenu": 450000, "charges": 50000, "montant": 1500000, "duree": 24}
+    default_payload = {
+        "mode": "sylvie",
+        "revenu": 450000,
+        "charges": 50000,
+        "montant": 1500000,
+        "duree": 24,
+        "taux_annuel": 8.5
+    }
     raw = sys.argv[1] if len(sys.argv) > 1 else json.dumps(default_payload)
     data = json.loads(raw)
 

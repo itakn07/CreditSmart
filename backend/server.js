@@ -3,9 +3,10 @@ const cors = require('cors');
 require('dotenv').config();
 const pool = require('./db');
 const path = require('path');
+const { execFile } = require('child_process');
 
 const app = express();
-app.use(express.static(path.join(__dirname, '../frontend'))); 
+app.use(express.static(path.join(__dirname, '../frontend')));
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
@@ -30,7 +31,7 @@ app.get('/api/health', async (req, res) => {
 
 // Route de connexion (Login)
 app.post('/api/auth/login', async (req, res) => {
-  const { email, mdp } = req.body;
+  const { email, mdp } = req.body || {};
 
   if (!email || !mdp) {
     return res.status(400).json({
@@ -90,7 +91,6 @@ app.post('/api/auth/login', async (req, res) => {
     });
   }
 });
-
 
 // Lister tous les comptes (sans renvoyer mdp)
 app.get('/api/users', async (req, res) => {
@@ -212,12 +212,8 @@ app.patch('/api/users/:id', async (req, res) => {
     res.status(500).json({ success: false, message: 'Erreur serveur.' });
   }
 });
-//
 
-//appeler le scrpit d'analyse de sylvie_ia.py
-const { execFile } = require('child_process');
-
-
+// Appeler le script d'analyse de sylvie_ia.py
 function execPythonSylvie(payloadObj) {
   return new Promise((resolve, reject) => {
     const scriptPath = path.join(__dirname, 'sylvie_ia.py');
@@ -237,32 +233,26 @@ function execPythonSylvie(payloadObj) {
   });
 }
 
-// Route d'analyse IA par Sylvie (modèle scikit-learn)
-app.post('/api/sylvie/analyser', async (req, res) => {
-  try {
-    const dossier = req.body || {};
-    const resultatIA = await execPythonSylvie({
-      revenu: dossier.revenu ?? dossier.revenu_mensuel ?? 0,
-      charges: dossier.charges ?? dossier.charges_mensuelles ?? 0,
-      montant: dossier.montant ?? dossier.montant_demande ?? 0,
-      duree: dossier.duree ?? dossier.duree_mois ?? 24
-    });
+const RECOMMANDATIONS_SYLVIE_AUTORISEES = ['FAVORABLE', 'VIGILANCE', 'DEFAVORABLE'];
 
-    res.json({
-      success: true,
-      analyse: resultatIA
-    });
-  } catch (err) {
-    console.error('Erreur /api/sylvie/analyser :', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Erreur lors de l’exécution du modèle IA Sylvie.'
-    });
+function normaliserRecommandationSylvie(raw, risque) {
+  const txt = String(raw || '').trim().toUpperCase();
+  if (RECOMMANDATIONS_SYLVIE_AUTORISEES.includes(txt)) return txt;
+  if (txt.includes('REFUS') || txt.includes('DEFAVORABLE') || risque === 'Fort') {
+    return 'DEFAVORABLE';
   }
-});
+  if (
+    txt.includes('CONDITION') ||
+    txt.includes('COURS') ||
+    txt.includes('VIGILANCE') ||
+    risque === 'Moyen'
+  ) {
+    return 'VIGILANCE';
+  }
+  return 'FAVORABLE';
+}
 
-
-// Route d'analyse IA par Sylvie (modèle scikit-learn + enregistrement MySQL)
+// Route unique d'analyse IA par Sylvie (modèle scikit-learn + enregistrement MySQL)
 app.post('/api/sylvie/analyser', async (req, res) => {
   try {
     const dossier = req.body || {};
@@ -271,23 +261,53 @@ app.post('/api/sylvie/analyser', async (req, res) => {
     const charges = Number(dossier.charges ?? dossier.charges_mensuelles ?? 0);
     const montant = Number(dossier.montant ?? dossier.montant_demande ?? 0);
     const duree = Number(dossier.duree ?? dossier.duree_mois ?? 24);
+    const tauxAnnuel = Number(dossier.taux_annuel ?? dossier.taux ?? 8.5);
 
     const resultatIA = await execPythonSylvie({
       revenu,
       charges,
       montant,
-      duree
+      duree,
+      taux_annuel: tauxAnnuel
     });
 
-    const capaciteRemboursementXaf = Math.round(revenu - charges - resultatIA.mensualite);
+    const mensualiteNum = Number(resultatIA.mensualite ?? 0);
+    const teNum = Number(resultatIA.te_pct ?? 0);
+    const scoreNum = Number(resultatIA.score_ia ?? 0);
+    const probaNum = Number(resultatIA.probabilite_risque ?? 0);
+    const risque =
+      resultatIA.risque || (scoreNum >= 75 ? 'Faible' : scoreNum >= 50 ? 'Moyen' : 'Fort');
+
+    const capaciteRemboursementXaf =
+      resultatIA.reste_a_vivre_xaf !== undefined && resultatIA.reste_a_vivre_xaf !== null
+        ? Number(resultatIA.reste_a_vivre_xaf)
+        : Math.round(revenu - charges - mensualiteNum);
+
+    const recommandationDb = normaliserRecommandationSylvie(resultatIA.recommandation, risque);
+
     const syntheseSylvie =
-      `Risque ${resultatIA.risque} (probabilité IA : ${Math.round(resultatIA.probabilite_risque * 100)}%, ` +
-      `score : ${resultatIA.score_ia}/100, TE : ${resultatIA.te_pct}%, ` +
+      `Risque ${risque} (probabilité IA : ${Math.round(probaNum * 100)}%, ` +
+      `score : ${scoreNum}/100, TE : ${teNum}%, ` +
       `capacité restante : ${capaciteRemboursementXaf.toLocaleString('fr-FR')} XAF).`;
 
     let analyseId = null;
+    const dossierId = Number(dossier.dossier_id) || null;
 
-    if (dossier.dossier_id) {
+    if (dossierId) {
+      let executePar =
+        dossier.execute_par !== undefined &&
+        dossier.execute_par !== null &&
+        String(dossier.execute_par).trim() !== ''
+          ? String(dossier.execute_par).trim()
+          : null;
+
+      if (!executePar) {
+        const [agents] = await pool.query(
+          `SELECT id FROM utilisateurs WHERE role = 'agent_client' ORDER BY id ASC LIMIT 1`
+        );
+        executePar = agents[0]?.id ? String(agents[0].id) : 'systeme';
+      }
+
       const [insertRes] = await pool.query(
         `INSERT INTO analyses_sylvie (
           dossier_id,
@@ -300,17 +320,24 @@ app.post('/api/sylvie/analyser', async (req, res) => {
           execute_par
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          dossier.dossier_id,
-          resultatIA.mensualite,
-          resultatIA.te_pct,
+          dossierId,
+          mensualiteNum,
+          teNum,
           capaciteRemboursementXaf,
-          resultatIA.score_ia,
-          resultatIA.recommandation,
+          scoreNum,
+          recommandationDb,
           syntheseSylvie,
-          dossier.execute_par ? String(dossier.execute_par).trim() : null
+          executePar
         ]
       );
       analyseId = insertRes.insertId;
+
+      await pool.query(
+        `UPDATE dossiers_credit
+         SET statut_dossier = 'PRE_SCORE_SYLVIE'
+         WHERE id = ? AND statut_dossier = 'NOUVEAU'`,
+        [dossierId]
+      );
     }
 
     res.json({
@@ -318,19 +345,54 @@ app.post('/api/sylvie/analyser', async (req, res) => {
       analyseId,
       analyse: {
         ...resultatIA,
+        id: analyseId,
+        mensualite: mensualiteNum,
+        te_pct: teNum,
+        score_ia: scoreNum,
+        risque,
         capacite_remboursement_xaf: capaciteRemboursementXaf,
+        reste_a_vivre_xaf: capaciteRemboursementXaf,
+        recommandation_db: recommandationDb,
         synthese_sylvie: syntheseSylvie
       }
     });
   } catch (err) {
-    console.error('Erreur /api/sylvie/analyser :', err.message);
+    console.error('Erreur /api/sylvie/analyser :', err);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de l’analyse IA Sylvie ou de l’enregistrement.'
+      message: 'Erreur lors de l’analyse IA Sylvie ou de l’enregistrement.',
+      debug: err.sqlMessage || err.message,
+      code: err.code || null
     });
   }
 });
 
+const AVIS_EXPERT_AUTORISES = [
+  'VALIDE_SOUS_CONDITIONS',
+  'RECOMMANDATION_ACCORD',
+  'RECOMMANDATION_REJET',
+  'REVISION_REQUISE'
+];
+
+function normaliserAvisExpert(raw, scorePlus) {
+  const txt = String(raw || '').trim().toUpperCase();
+  if (AVIS_EXPERT_AUTORISES.includes(txt)) return txt;
+  if (txt.includes('REJET') || txt.includes('REFUS') || txt.includes('DEFAVORABLE')) {
+    return 'RECOMMANDATION_REJET';
+  }
+  if (txt.includes('ACCORD') || txt.includes('FAVORABLE')) {
+    return 'RECOMMANDATION_ACCORD';
+  }
+  if (txt.includes('REVISION') || txt.includes('ESCALAD')) {
+    return 'REVISION_REQUISE';
+  }
+  if (Number.isFinite(Number(scorePlus))) {
+    if (Number(scorePlus) >= 75) return 'RECOMMANDATION_ACCORD';
+    if (Number(scorePlus) >= 50) return 'VALIDE_SOUS_CONDITIONS';
+    return 'RECOMMANDATION_REJET';
+  }
+  return 'VALIDE_SOUS_CONDITIONS';
+}
 
 // Route d'analyse avancée Sylvie + (stress test IA + enregistrement MySQL)
 app.post('/api/sylvie-plus/analyser', async (req, res) => {
@@ -349,8 +411,22 @@ app.post('/api/sylvie-plus/analyser', async (req, res) => {
     });
 
     let analysePlusId = null;
+    const dossierId = Number(dossier.dossier_id) || null;
 
-    if (dossier.dossier_id) {
+    if (dossierId) {
+      let analysteId = Number(dossier.analyste_id) || null;
+      if (!analysteId) {
+        const [analystes] = await pool.query(
+          `SELECT id FROM utilisateurs WHERE role = 'analystes' ORDER BY id ASC LIMIT 1`
+        );
+        analysteId = analystes[0]?.id || null;
+      }
+
+      const avisExpertDb = normaliserAvisExpert(
+        resultatPlus.avis_expert,
+        resultatPlus.score_sylvie_plus
+      );
+
       const [insertRes] = await pool.query(
         `INSERT INTO analyses_sylvie_plus (
           dossier_id,
@@ -365,37 +441,69 @@ app.post('/api/sylvie-plus/analyser', async (req, res) => {
           analyste_id
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
-          dossier.dossier_id,
-          resultatPlus.choc_revenu_pct,
-          resultatPlus.choc_taux_pts,
-          resultatPlus.taux_endettement_stresse_pct,
-          resultatPlus.marge_securite_xaf,
-          resultatPlus.score_sylvie_plus,
-          resultatPlus.avis_expert,
-          resultatPlus.conditions_proposees,
+          dossierId,
+          Number(resultatPlus.choc_revenu_pct ?? dossier.choc_revenu_pct ?? 15),
+          Number(resultatPlus.choc_taux_pts ?? dossier.choc_taux_pts ?? 2),
+          Number(resultatPlus.taux_endettement_stresse_pct ?? 0),
+          Number(resultatPlus.marge_securite_xaf ?? 0),
+          Number(resultatPlus.score_sylvie_plus ?? 0),
+          avisExpertDb,
+          resultatPlus.conditions_proposees || null,
           dossier.commentaire_analyste ? String(dossier.commentaire_analyste).trim() : null,
-          dossier.analyste_id || null
+          analysteId
         ]
       );
       analysePlusId = insertRes.insertId;
+
+      await pool.query(
+        `UPDATE dossiers_credit
+         SET statut_dossier = 'EN_ANALYSE_SYLVIE_PLUS',
+             analyste_id = COALESCE(analyste_id, ?)
+         WHERE id = ?`,
+        [analysteId, dossierId]
+      );
     }
 
     res.json({
       success: true,
       analysePlusId,
-      analysePlus: resultatPlus
+      analysePlus: {
+        ...resultatPlus,
+        id: analysePlusId,
+        avis_expert_db: normaliserAvisExpert(
+          resultatPlus.avis_expert,
+          resultatPlus.score_sylvie_plus
+        )
+      }
     });
   } catch (err) {
-    console.error('Erreur /api/sylvie-plus/analyser :', err.message);
+    console.error('Erreur /api/sylvie-plus/analyser :', err);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de l’analyse Sylvie +.'
+      message: 'Erreur lors de l’analyse Sylvie +.',
+      debug: err.sqlMessage || err.message,
+      code: err.code || null
     });
   }
 });
 
-
 // Route pour enregistrer une décision et mettre à jour le statut du dossier
+function normaliserRoleDecideur(raw) {
+  const txt = String(raw || '').trim().toLowerCase();
+  if (txt.includes('admin')) return 'admin';
+  return 'chef_service';
+}
+
+function normaliserDecisionDb(raw) {
+  const txt = String(raw || '').trim().toUpperCase();
+  if (txt.includes('REFUS') || txt.includes('REJET')) return 'REFUSE';
+  if (txt.includes('CONDITION')) return 'ACCORDE_SOUS_CONDITIONS';
+  if (txt.includes('COMPLEMENT') || txt.includes('REVISION')) return 'COMPLEMENT_REQUIS';
+  if (txt.includes('ACCORD') || txt.includes('VALIDE') || txt.includes('APPROUV')) return 'ACCORDE';
+  return 'EN_ATTENTE';
+}
+
+// Route complète pour enregistrer une décision et mettre à jour le statut du dossier
 app.post('/api/decisions', async (req, res) => {
   const {
     dossier_id,
@@ -432,11 +540,35 @@ app.post('/api/decisions', async (req, res) => {
       });
     }
 
+    let decideurId = Number(decideur_id) || null;
+    if (!decideurId) {
+      const [decideurs] = await connection.query(
+        `SELECT id FROM utilisateurs
+         WHERE role IN ('analystes', 'chef_service')
+         ORDER BY id ASC LIMIT 1`
+      );
+      decideurId = decideurs[0]?.id || null;
+    }
+
+    if (!decideurId) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        message: 'Aucun décideur valide trouvé pour decideur_id.'
+      });
+    }
+
     const decisionPropre = String(decision).trim();
+    const decisionDb = normaliserDecisionDb(decisionPropre);
+    const roleDecideurDb = normaliserRoleDecideur(role_decideur);
+    const motifFinal = motif && String(motif).trim()
+      ? String(motif).trim()
+      : `Décision ${decisionDb} enregistrée via Sylvie +`;
+
     const montantFinal =
       montant_accorde_xaf !== undefined && montant_accorde_xaf !== null && montant_accorde_xaf !== ''
         ? Number(montant_accorde_xaf)
-        : decisionPropre.toLowerCase().includes('accord')
+        : decisionDb === 'ACCORDE' || decisionDb === 'ACCORDE_SOUS_CONDITIONS'
           ? Number(dossiers[0].montant_demande_xaf)
           : 0;
 
@@ -451,17 +583,21 @@ app.post('/api/decisions', async (req, res) => {
       ) VALUES (?, ?, ?, ?, ?, ?)`,
       [
         dossier_id,
-        decideur_id || null,
-        role_decideur ? String(role_decideur).trim() : null,
-        decisionPropre,
+        decideurId,
+        roleDecideurDb,
+        decisionDb,
         montantFinal,
-        motif ? String(motif).trim() : null
+        motifFinal
       ]
     );
 
     const nouveauStatut = statut_dossier
       ? String(statut_dossier).trim()
-      : decisionPropre.toUpperCase();
+      : decisionDb === 'ACCORDE' || decisionDb === 'ACCORDE_SOUS_CONDITIONS'
+        ? 'APPROUVE'
+        : decisionDb === 'REFUSE'
+          ? 'REJETE'
+          : 'SOUMIS_VALIDATION';
 
     await connection.query(
       `UPDATE dossiers_credit
@@ -476,6 +612,9 @@ app.post('/api/decisions', async (req, res) => {
       success: true,
       message: 'Décision enregistrée et dossier mis à jour.',
       decisionId: insertRes.insertId,
+      decideur_id: decideurId,
+      role_decideur: roleDecideurDb,
+      decision: decisionDb,
       statut_dossier: nouveauStatut
     });
   } catch (err) {
@@ -483,13 +622,14 @@ app.post('/api/decisions', async (req, res) => {
     console.error('Erreur POST /api/decisions :', err.message);
     res.status(500).json({
       success: false,
-      message: 'Erreur lors de l’enregistrement de la décision.'
+      message: 'Erreur lors de l’enregistrement de la décision.',
+      debug: err.sqlMessage || err.message,
+      code: err.code || null
     });
   } finally {
     connection.release();
   }
 });
-
 
 const STATUTS_DOSSIER_AUTORISES = [
   'NOUVEAU',
@@ -654,43 +794,104 @@ app.post('/api/dossiers', async (req, res) => {
   }
 });
 
+// Route pour mettre à jour le statut (et éventuellement l'analyste assigné) d'un dossier
+app.patch('/api/dossiers/:id/statut', async (req, res) => {
+  const { statut_dossier, analyste_id } = req.body || {};
+  const statutNettoye = String(statut_dossier || '').trim().toUpperCase();
 
-// Route pour récupérer la liste des dossiers de crédit
+  if (!STATUTS_DOSSIER_AUTORISES.includes(statutNettoye)) {
+    return res.status(400).json({
+      success: false,
+      message: 'Statut de dossier invalide.'
+    });
+  }
+
+  try {
+    const champs = ['statut_dossier = ?'];
+    const valeurs = [statutNettoye];
+
+    if (analyste_id !== undefined) {
+      champs.push('analyste_id = ?');
+      valeurs.push(analyste_id || null);
+    }
+
+    valeurs.push(req.params.id);
+
+    const [result] = await pool.query(
+      `UPDATE dossiers_credit SET ${champs.join(', ')} WHERE id = ?`,
+      valeurs
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({
+        success: false,
+        message: 'Dossier introuvable.'
+      });
+    }
+
+    res.json({
+      success: true,
+      message: 'Statut du dossier mis à jour.',
+      statut_dossier: statutNettoye
+    });
+  } catch (err) {
+    console.error('Erreur PATCH /api/dossiers/:id/statut :', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la mise à jour du statut.'
+    });
+  }
+});
+
+// Route pour récupérer la liste des dossiers de crédit (avec dernière analyse Sylvie)
 app.get('/api/dossiers', async (req, res) => {
   try {
     const { statut } = req.query || {};
 
     let sql = `
       SELECT
-        id,
-        reference_dossier,
-        client_nom,
-        client_telephone,
-        type_emprunteur,
-        revenu_mensuel_xaf,
-        charges_mensuelles_xaf,
-        montant_demande_xaf,
-        duree_mois,
-        taux_interet_annuel,
-        objet_credit,
-        garantie_proposee,
-        statut_dossier,
-        agent_id,
-        analyste_id,
-        chef_service_id,
-        created_at,
-        updated_at
-      FROM dossiers_credit
+        d.id,
+        d.reference_dossier,
+        d.client_nom,
+        d.client_telephone,
+        d.type_emprunteur,
+        d.revenu_mensuel_xaf,
+        d.charges_mensuelles_xaf,
+        d.montant_demande_xaf,
+        d.duree_mois,
+        d.taux_interet_annuel,
+        d.objet_credit,
+        d.garantie_proposee,
+        d.statut_dossier,
+        d.agent_id,
+        d.analyste_id,
+        d.chef_service_id,
+        d.created_at,
+        d.updated_at,
+        a.score_sylvie,
+        a.recommandation_sylvie,
+        a.taux_endettement_pct,
+        a.capacite_remboursement_xaf,
+        a.mensualite_estimee_xaf
+      FROM dossiers_credit d
+      LEFT JOIN analyses_sylvie a
+        ON a.id = (
+          SELECT id
+          FROM analyses_sylvie
+          WHERE dossier_id = d.id
+          ORDER BY id DESC
+          LIMIT 1
+        )
     `;
 
     const params = [];
 
     if (statut && String(statut).trim() !== '') {
-      sql += ' WHERE statut_dossier = ?';
+      sql += ' WHERE d.statut_dossier = ?';
       params.push(String(statut).trim());
     }
 
-    sql += ' ORDER BY created_at DESC, id DESC';
+    sql += ' ORDER BY d.created_at DESC, d.id DESC';
 
     const [dossiers] = await pool.query(sql, params);
 
@@ -707,7 +908,6 @@ app.get('/api/dossiers', async (req, res) => {
     });
   }
 });
-
 
 app.listen(PORT, () => {
   console.log(`Serveur CreditSmart lancé sur http://localhost:${PORT}`);

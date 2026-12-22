@@ -24,23 +24,40 @@ function getAgeProfile(age) {
   return 'senior';
 }
 
+function normalizeDecision(rawDecision, risque) {
+  const val = String(rawDecision || '').trim().toLowerCase();
+  if (val.includes('refus') || val.includes('défavorable')) return 'Refusé';
+  if (val.includes('condition') || val.includes('cours') || val.includes('attente')) return 'En cours';
+  if (val.includes('accord') || val.includes('favorable')) return 'Accordé';
+  return risque === 'Faible' ? 'Accordé' : risque === 'Moyen' ? 'En cours' : 'Refusé';
+}
+
 // Calcul local conservé en secours si l'API est inaccessible
 function evaluateSylvieLocal(dossier) {
   const salaire = parseFloat(dossier.salaire) || 0;
   const autresRev = parseFloat(dossier.autresRev) || 0;
-  const charges = parseFloat(dossier.charges) || 0;
+  const chargesBase = parseFloat(dossier.charges ?? dossier.charges_mensuelles_xaf) || 0;
   const encours = parseFloat(dossier.encours) || 0;
-  const montant = parseFloat(dossier.montant) || 0;
-  const taux = parseFloat(dossier.taux) || 10.5;
-  const duree = parseInt(dossier.duree, 10) || 12;
+  const montant = parseFloat(dossier.montant ?? dossier.montant_demande_xaf) || 0;
+  const taux = parseFloat(dossier.taux ?? dossier.taux_interet_annuel) || 10.5;
+  const duree = parseInt(dossier.duree ?? dossier.duree_mois, 10) || 12;
   const anciennete = parseInt(dossier.anciennete, 10) || 0;
   const contrat = dossier.contrat || 'cdi';
   const moralite = dossier.moralite || 'sain';
 
-  const rNet = salaire + 0.5 * autresRev;
+  const rNet =
+    dossier.revenu_mensuel_xaf !== undefined && dossier.salaire === undefined
+      ? parseFloat(dossier.revenu_mensuel_xaf) || 0
+      : salaire + 0.5 * autresRev;
+
+  const chargesTotales =
+    dossier.charges !== undefined && dossier.encours !== undefined
+      ? chargesBase + encours
+      : chargesBase;
+
   const mens = calcMensualite(montant, taux, duree);
-  const te = rNet > 0 ? ((encours + mens) / rNet) * 100 : 100;
-  const rav = rNet - charges - encours - mens;
+  const te = rNet > 0 ? ((chargesTotales + mens) / rNet) * 100 : 100;
+  const rav = rNet - chargesTotales - mens;
   const ravRatio = rNet > 0 ? (rav / rNet) * 100 : -100;
 
   let ptsTe = te <= 25 ? 35 : te <= 33 ? 25 : te <= 40 ? 12 : 0;
@@ -93,14 +110,23 @@ function evaluateSylvieLocal(dossier) {
 
 // Appel réel vers le backend Node/Express + Python (sylvie_ia.py) + MySQL
 async function evaluateSylvie(dossier) {
-  const salaire = parseFloat(dossier.salaire ?? dossier.revenu_mensuel_xaf) || 0;
+  const hasExplicitSalaire = dossier.salaire !== undefined && dossier.salaire !== null && dossier.salaire !== '';
+  const salaire = parseFloat(dossier.salaire) || 0;
   const autresRev = parseFloat(dossier.autresRev) || 0;
-  const charges = parseFloat(dossier.charges ?? dossier.charges_mensuelles_xaf) || 0;
+  const revenuTotal = hasExplicitSalaire
+    ? salaire + 0.5 * autresRev
+    : parseFloat(dossier.revenu ?? dossier.revenu_mensuel_xaf) || 0;
+
+  const chargesBase = parseFloat(dossier.charges ?? dossier.charges_mensuelles_xaf) || 0;
   const encours = parseFloat(dossier.encours) || 0;
-  const revenuTotal = salaire + 0.5 * autresRev;
-  const chargesTotales = charges + encours;
+  const chargesTotales =
+    dossier.charges !== undefined && dossier.encours !== undefined
+      ? chargesBase + encours
+      : chargesBase;
+
   const montant = parseFloat(dossier.montant ?? dossier.montant_demande_xaf) || 0;
   const duree = parseInt(dossier.duree ?? dossier.duree_mois, 10) || 12;
+  const tauxAnnuel = parseFloat(dossier.taux ?? dossier.taux_interet_annuel) || 8.5;
   const dossierId = dossier.id ?? dossier.dossier_id ?? null;
 
   try {
@@ -112,7 +138,8 @@ async function evaluateSylvie(dossier) {
         revenu: revenuTotal,
         charges: chargesTotales,
         montant,
-        duree
+        duree,
+        taux_annuel: tauxAnnuel
       })
     });
 
@@ -126,18 +153,28 @@ async function evaluateSylvie(dossier) {
     const risque = a.risque || (score >= 75 ? 'Faible' : score >= 50 ? 'Moyen' : 'Fort');
     const couleur =
       risque === 'Faible' ? 'Vert' : risque === 'Moyen' ? 'Orange' : 'Rouge';
-    const decision =
-      a.recommandation || (risque === 'Faible' ? 'Accordé' : risque === 'Moyen' ? 'En cours' : 'Refusé');
+    const decision = normalizeDecision(a.recommandation, risque);
+
+    const mens = Number(a.mensualite ?? calcMensualite(montant, tauxAnnuel, duree));
+    const te = Number(
+      a.te_pct ?? (revenuTotal > 0 ? ((chargesTotales + mens) / revenuTotal) * 100 : 0)
+    );
+    const ravFromApi =
+      a.reste_a_vivre_xaf ?? a.capacite_remboursement_xaf ?? a.rav;
+    const rav =
+      ravFromApi !== undefined && ravFromApi !== null
+        ? Number(ravFromApi)
+        : revenuTotal - chargesTotales - mens;
 
     return {
-      mens: Number(a.mensualite ?? calcMensualite(montant, dossier.taux || 10.5, duree)),
-      te: Number(a.te_pct ?? 0),
-      rav: Number(a.capacite_remboursement_xaf ?? 0),
+      mens,
+      te,
+      rav,
       score,
       risque,
       couleur,
       decision,
-      synthese: a.synthese_sylvie || '',
+      synthese: a.synthese_sylvie || a.conditions_proposees || '',
       analyseId: a.id || null,
       source: 'backend'
     };

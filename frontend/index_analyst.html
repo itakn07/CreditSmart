@@ -123,9 +123,14 @@
 
       <!-- ==================== ONGLET 1 : FILE D'INSTRUCTION ==================== -->
       <section id="tab-queue" class="space-y-6">
-        <div>
-          <h1 class="text-xl font-bold text-bank-900">File d'instruction crédit</h1>
-          <p class="text-xs sm:text-sm text-slate-500">Analysez avec Sylvie +, fixez la décision, ajoutez un commentaire et renvoyez à l'agent</p>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 class="text-xl font-bold text-bank-900">File d'instruction crédit</h1>
+            <p class="text-xs sm:text-sm text-slate-500">Analysez avec Sylvie +, fixez la décision, ajoutez un commentaire et renvoyez à l'agent</p>
+          </div>
+          <button type="button" onclick="refreshFromApi()" class="px-3.5 py-2 rounded-xl bg-white border border-slate-300 hover:bg-bank-50 text-xs font-semibold text-bank-900 transition">
+            Actualiser
+          </button>
         </div>
 
         <!-- Filtres -->
@@ -328,7 +333,7 @@
           <button type="button" onclick="closeSylviePlusModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100">
             Fermer
           </button>
-          <button type="button" onclick="submitDecisionToAgent()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+          <button id="sp-submit-btn" type="button" onclick="submitDecisionToAgent()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
             Envoyer la réponse à l'agent
           </button>
         </div>
@@ -343,6 +348,9 @@
   <script>
     const activeUser = requireRole(['analystes']);
 
+    const API_BASE = (typeof API_URL === 'string' && API_URL.trim())
+      ? API_URL.replace(/\/$/, '')
+      : '';
     const MAIL_STORAGE_KEY = 'creditsmart_internal_mail_v1';
 
     let demandes = [];
@@ -350,8 +358,20 @@
     let mailMessages = [];
     let appAccounts = [];
     let currentDossierId = null;
+    let currentEvalPlus = null;
     let expandedMessageId = null;
     let analysisTimers = [];
+
+    function safeNum(val, fallback = 0) {
+      const n = Number(val);
+      return Number.isFinite(n) ? n : fallback;
+    }
+
+    function safeFmtFCFA(val) {
+      const n = safeNum(val, 0);
+      if (typeof formatFCFA === 'function') return formatFCFA(n);
+      return `${n.toLocaleString('fr-FR')} FCFA`;
+    }
 
     function clearAnalysisTimers() {
       analysisTimers.forEach(t => clearTimeout(t));
@@ -378,13 +398,103 @@
       return role || 'Utilisateur';
     }
 
-    function loadAppAccounts() {
+    function mapDbDossierToUi(row) {
+      const revenu = safeNum(row.revenu_mensuel_xaf ?? row.salaire, 0);
+      const charges = safeNum(row.charges_mensuelles_xaf ?? row.charges, 0);
+      const montant = safeNum(row.montant_demande_xaf ?? row.montant, 0);
+      const duree = safeNum(row.duree_mois ?? row.duree, 24);
+      const taux = safeNum(row.taux_interet_annuel ?? row.taux_annuel, 8.5);
+      const scoreDb = row.score_sylvie !== undefined && row.score_sylvie !== null
+        ? safeNum(row.score_sylvie, null)
+        : (typeof row.score === 'number' ? row.score : null);
+
+      const recDb = String(row.recommandation_sylvie || '').toUpperCase();
+      const risqueDb = row.risque
+        || (recDb === 'DEFAVORABLE' ? 'Fort'
+          : recDb === 'VIGILANCE' ? 'Moyen'
+          : scoreDb !== null ? (scoreDb >= 75 ? 'Faible' : scoreDb >= 50 ? 'Moyen' : 'Fort') : null);
+
+      const statut = String(row.statut_dossier || row.statut || 'NOUVEAU').toUpperCase();
+      const decision = row.decision
+        || (statut === 'APPROUVE' ? 'Accordé'
+          : statut === 'REJETE' ? 'Refusé'
+          : statut === 'SOUMIS_VALIDATION' ? 'Soumis validation'
+          : 'En cours');
+
+      return {
+        id: row.id,
+        ref: row.reference_dossier || row.ref || `DOS-${row.id}`,
+        client: row.client_nom || row.client || 'Client',
+        sexe: row.sexe || 'F',
+        age: safeNum(row.age, 32),
+        profil: row.profil || 'adulte',
+        contrat: row.contrat || 'cdi',
+        anciennete: safeNum(row.anciennete, 24),
+        salaire: revenu,
+        autresRev: safeNum(row.autresRev, 0),
+        charges,
+        encours: safeNum(row.encours, 0),
+        montant,
+        duree,
+        taux_annuel: taux,
+        produit: row.objet_credit || row.produit || 'Crédit',
+        moralite: row.moralite || 'sain',
+        statut_dossier: statut,
+        score: scoreDb,
+        risque: risqueDb,
+        couleur: row.couleur || (risqueDb === 'Fort' ? 'Rouge' : risqueDb === 'Moyen' ? 'Orange' : 'Vert'),
+        taux_endettement_pct: row.taux_endettement_pct !== undefined ? safeNum(row.taux_endettement_pct, null) : null,
+        capacite_remboursement_xaf: row.capacite_remboursement_xaf !== undefined ? safeNum(row.capacite_remboursement_xaf, null) : null,
+        mensualite_estimee_xaf: row.mensualite_estimee_xaf !== undefined ? safeNum(row.mensualite_estimee_xaf, null) : null,
+        analysed: scoreDb !== null || Boolean(row.analysed),
+        decision,
+        sentToAnalyst: Boolean(row.sentToAnalyst) || ['EN_ANALYSE_SYLVIE_PLUS', 'SOUMIS_VALIDATION', 'PRE_SCORE_SYLVIE'].includes(statut),
+        sentToAgent: Boolean(row.sentToAgent) || ['APPROUVE', 'REJETE', 'SOUMIS_VALIDATION'].includes(statut),
+        analystDecision: row.analystDecision || null
+      };
+    }
+
+    async function fetchDossiersFromApi() {
+      try {
+        const res = await fetch(`${API_BASE}/api/dossiers`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (data && Array.isArray(data.dossiers)) {
+          return data.dossiers.map(mapDbDossierToUi);
+        }
+      } catch (e) {
+        console.warn('Repli store local pour /api/dossiers :', e.message);
+      }
+      return (typeof getDossiers === 'function' ? getDossiers() : []).map(mapDbDossierToUi);
+    }
+
+    async function loadAppAccounts() {
       const candidates = [];
       const fallbackAccounts = [
         { id: 'acc-chef-1', nom: 'Direction du Crédit', role: 'chef_service', fonction: 'Chef de service' },
         { id: 'acc-agent-1', nom: 'Moukengue Paul', role: 'agent_client', fonction: 'Agent clientèle' },
         { id: 'acc-analyst-1', nom: 'Ngoma Léa', role: 'analystes', fonction: 'Analyste crédit' }
       ];
+
+      try {
+        const res = await fetch(`${API_BASE}/api/users`);
+        if (res.ok) {
+          const data = await res.json();
+          const users = Array.isArray(data?.users) ? data.users : [];
+          users.forEach((u, idx) => {
+            if (u && (u.nom_complet || u.nom || u.email)) {
+              candidates.push({
+                id: u.id || `api-user-${idx}`,
+                nom: u.nom_complet || u.nom || u.email,
+                role: u.role || 'utilisateur',
+                fonction: roleLabel(u.role)
+              });
+            }
+          });
+        }
+      } catch (e) {
+        // Ignorer si l'API est indisponible
+      }
 
       const possibleKeys = ['creditsmart_users', 'creditsmart_accounts', 'users', 'accounts', 'comptes'];
       possibleKeys.forEach(key => {
@@ -464,7 +574,9 @@
     }
 
     function getAnalystQueueDossiers() {
-      return demandes.filter(d => d.sentToAnalyst || d.risque === 'Moyen' || d.risque === 'Fort' || Boolean(d.analystDecision));
+      return demandes.filter(
+        d => d.sentToAnalyst || d.risque === 'Moyen' || d.risque === 'Fort' || Boolean(d.analystDecision)
+      );
     }
 
     function resetQueueFilters() {
@@ -484,7 +596,7 @@
       const baseQueue = getAnalystQueueDossiers();
 
       const filtered = baseQueue.filter(d => {
-        const isAnalysed = Boolean(d.analysed);
+        const isAnalysed = Boolean(d.analysed) && typeof d.score === 'number';
         const matchRisque = risqueFilter === 'ALL' || d.risque === risqueFilter;
         const matchSexe = sexeFilter === 'ALL' || d.sexe === sexeFilter;
         const matchProfil = profilFilter === 'ALL' || d.profil === profilFilter;
@@ -505,8 +617,8 @@
       }
 
       tbody.innerHTML = filtered.map(d => {
-        const scoreText = d.analysed && typeof d.score === 'number'
-          ? `<span class="font-bold text-bank-900">${d.score}/100</span> · <span class="text-xs font-semibold">${d.risque}</span>`
+        const scoreText = (d.analysed && typeof d.score === 'number')
+          ? `<span class="font-bold text-bank-900">${d.score}/100</span> · <span class="text-xs font-semibold">${d.risque || '—'}</span>`
           : `<span class="text-xs text-slate-400">Non analysé</span>`;
 
         const statusTag = d.sentToAgent
@@ -520,7 +632,7 @@
               <p class="text-[11px] text-slate-400">${d.ref} · ${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)}</p>
             </td>
             <td class="py-3.5 px-4">
-              <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
+              <p class="font-medium text-slate-800">${safeFmtFCFA(d.montant)}</p>
               <p class="text-xs text-slate-400">${d.produit} · ${d.duree}m</p>
             </td>
             <td class="py-3.5 px-4 whitespace-nowrap">${scoreText}</td>
@@ -547,72 +659,113 @@
                 <p class="font-medium text-slate-800">${d.client}</p>
                 <p class="text-[11px] text-slate-400">${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)} (${d.age} ans)</p>
               </td>
-              <td class="py-3.5 px-4 font-medium text-slate-800">${formatFCFA(d.montant)}</td>
-              <td class="py-3.5 px-4 whitespace-nowrap">${d.analysed && typeof d.score === 'number' ? `${d.risque} · ${d.score}/100` : 'Non analysé'}</td>
+              <td class="py-3.5 px-4 font-medium text-slate-800">${safeFmtFCFA(d.montant)}</td>
+              <td class="py-3.5 px-4 whitespace-nowrap">${(d.analysed && typeof d.score === 'number') ? `${d.risque || '—'} · ${d.score}/100` : 'Non analysé'}</td>
               <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-bank-800">${d.decision}</td>
             </tr>
           `).join('')
         : '<tr><td colspan="5" class="py-8 text-center text-slate-400 text-xs">Aucun dossier enregistré.</td></tr>';
     }
 
+    function computeFallbackEval(d) {
+      const revenu = safeNum(d.salaire, 0) + safeNum(d.autresRev, 0);
+      const charges = safeNum(d.charges, 0) + safeNum(d.encours, 0);
+      const montant = safeNum(d.montant, 0);
+      const duree = Math.max(1, safeNum(d.duree, 24));
+      const tauxMensuel = safeNum(d.taux_annuel, 8.5) / 100 / 12;
+      const mens = tauxMensuel > 0
+        ? Math.round((montant * tauxMensuel) / (1 - Math.pow(1 + tauxMensuel, -duree)))
+        : Math.round(montant / duree);
+      const te = revenu > 0 ? ((charges + mens) / revenu) * 100 : 0;
+      const rav = Math.round(revenu - charges - mens);
+      const score = typeof d.score === 'number' ? d.score : Math.max(0, Math.min(100, Math.round(100 - te * 1.3)));
+      const risque = d.risque || (score >= 75 ? 'Faible' : score >= 50 ? 'Moyen' : 'Fort');
+      const couleur = risque === 'Fort' ? 'Rouge' : risque === 'Moyen' ? 'Orange' : 'Vert';
+      return { mens, te, rav, score, risque, couleur };
+    }
+
     function buildDetailedPointComments(d, evalPlus) {
-      const revTotal = (Number(d.salaire) || 0) + (Number(d.autresRev) || 0);
-      const chargesTotal = (Number(d.charges) || 0) + (Number(d.encours) || 0);
+      const revTotal = safeNum(d.salaire, 0) + safeNum(d.autresRev, 0);
+      const chargesTotal = safeNum(d.charges, 0) + safeNum(d.encours, 0);
+      const mens = safeNum(evalPlus?.mens ?? d.mensualite_estimee_xaf, 0);
+      const te = safeNum(evalPlus?.te ?? d.taux_endettement_pct, 0);
+      const rav = safeNum(evalPlus?.rav ?? d.capacite_remboursement_xaf, revTotal - chargesTotal - mens);
+      const score = safeNum(evalPlus?.score ?? d.score, 0);
+      const risque = evalPlus?.risque || d.risque || 'Moyen';
+      const couleur = evalPlus?.couleur || d.couleur || 'Orange';
 
       const point1 = {
         titre: 'Revenus & charges mensuelles',
-        texte: `Revenus totaux déclarés : ${formatFCFA(revTotal)} (salaire ${formatFCFA(d.salaire || 0)} + autres revenus ${formatFCFA(d.autresRev || 0)}) contre ${formatFCFA(chargesTotal)} de charges et encours (charges fixes ${formatFCFA(d.charges || 0)} + encours ${formatFCFA(d.encours || 0)}). ${revTotal > chargesTotal ? 'Le solde mensuel brut avant crédit est positif.' : 'Attention : les charges et encours pèsent lourdement face aux revenus déclarés.'}`
+        texte: `Revenus totaux déclarés : ${safeFmtFCFA(revTotal)} (salaire ${safeFmtFCFA(d.salaire)} + autres revenus ${safeFmtFCFA(d.autresRev)}) contre ${safeFmtFCFA(chargesTotal)} de charges et encours (charges fixes ${safeFmtFCFA(d.charges)} + encours ${safeFmtFCFA(d.encours)}). ${revTotal > chargesTotal ? 'Le solde mensuel brut avant crédit est positif.' : 'Attention : les charges et encours pèsent lourdement face aux revenus déclarés.'}`
       };
 
       const point2 = {
-        titre: 'Taux d\'endettement & mensualité',
-        texte: `La mensualité estimée est de ${formatFCFA(evalPlus.mens)}, ce qui porte le taux d'endettement à ${evalPlus.te.toFixed(1)} %. ${evalPlus.te > 33 ? 'Ce taux dépasse le repère de 33 % : il faut vérifier la capacité réelle d\'absorption ou ajuster la durée/le montant.' : 'Ce taux reste dans une zone maîtrisée sous le seuil indicatif de 33 %.'}`
+        titre: "Taux d'endettement & mensualité",
+        texte: `La mensualité estimée est de ${safeFmtFCFA(mens)}, ce qui porte le taux d'endettement à ${te.toFixed(1)} %. ${te > 33 ? "Ce taux dépasse le repère de 33 % : il faut vérifier la capacité réelle d'absorption ou ajuster la durée/le montant." : 'Ce taux reste dans une zone maîtrisée sous le seuil indicatif de 33 %.'}`
       };
 
       const point3 = {
         titre: 'Reste à vivre mensuel',
-        texte: `Après déduction des charges et de la mensualité, le reste à vivre est de ${formatFCFA(evalPlus.rav)}. ${evalPlus.rav < 100000 ? 'Le reste à vivre est serré : un imprévu domestique ou professionnel pourrait fragiliser les échéances.' : 'Le reste à vivre permet de couvrir les besoins courants de manière plus confortable.'}`
+        texte: `Après déduction des charges et de la mensualité, le reste à vivre est de ${safeFmtFCFA(rav)}. ${rav < 100000 ? 'Le reste à vivre est serré : un imprévu domestique ou professionnel pourrait fragiliser les échéances.' : 'Le reste à vivre permet de couvrir les besoins courants de manière plus confortable.'}`
       };
 
       const contratLabel = {
         cdi: 'CDI / Fonctionnaire',
         cdd: 'CDD / Contrat renouvelable',
         independant: 'Commerçant / Indépendant'
-      }[d.contrat] || d.contrat;
+      }[d.contrat] || (d.contrat || 'Non précisé');
 
       const point4 = {
         titre: 'Statut professionnel & ancienneté',
-        texte: `Statut : ${contratLabel}, avec une ancienneté de ${d.anciennete || 0} mois (client âgé de ${d.age || '—'} ans, profil ${profileLabel(d.profil).toLowerCase()}). ${(d.anciennete || 0) >= 12 ? 'L\'ancienneté d\'au moins un an apporte une certaine régularité.' : 'L\'ancienneté est relativement courte : il est conseillé de contrôler la pérennité du revenu.'}`
+        texte: `Statut : ${contratLabel}, avec une ancienneté de ${safeNum(d.anciennete, 0)} mois (client âgé de ${d.age || '—'} ans, profil ${profileLabel(d.profil).toLowerCase()}). ${safeNum(d.anciennete, 0) >= 12 ? "L'ancienneté d'au moins un an apporte une certaine régularité." : "L'ancienneté est relativement courte : il est conseillé de contrôler la pérennité du revenu."}`
       };
 
       const moraliteComment = {
-        sain: 'Aucun incident signalé : l\'historique de moralité est sain.',
-        leger: 'Léger retard régularisé : à vérifier avec les justificatifs récents pour s\'assurer de la régularité.',
-        alerte: 'Incident récent ou point à vérifier : une vigilance renforcée s\'impose avant validation.',
+        sain: "Aucun incident signalé : l'historique de moralité est sain.",
+        leger: "Léger retard régularisé : à vérifier avec les justificatifs récents pour s'assurer de la régularité.",
+        alerte: "Incident récent ou point à vérifier : une vigilance renforcée s'impose avant validation.",
         critique: 'Incident grave ou impayé actif : facteur de risque majeur à examiner attentivement.'
-      }[d.moralite] || `Moralité : ${d.moralite}.`;
+      }[d.moralite] || `Moralité : ${d.moralite || 'non renseignée'}.`;
 
       const point5 = {
         titre: 'Moralité, produit demandé & synthèse Sylvie +',
-        texte: `${moraliteComment} Produit sollicité : ${d.produit} pour un montant de ${formatFCFA(d.montant)} sur ${d.duree} mois. Synthèse Sylvie + : score ${evalPlus.score}/100, niveau de risque ${evalPlus.risque} (${evalPlus.couleur}).`
+        texte: `${moraliteComment} Produit sollicité : ${d.produit} pour un montant de ${safeFmtFCFA(d.montant)} sur ${safeNum(d.duree, 0)} mois. Synthèse Sylvie + : score ${score}/100, niveau de risque ${risque} (${couleur}).`
       };
 
       return [point1, point2, point3, point4, point5];
     }
 
-    function openSylviePlusModal(id) {
-      const d = demandes.find(item => item.id === id);
+    async function openSylviePlusModal(id) {
+      const d = demandes.find(item => String(item.id) === String(id));
       if (!d) return;
 
       clearAnalysisTimers();
-      currentDossierId = id;
+      currentDossierId = d.id;
 
-      const evalPlus = typeof evaluateSylvie === 'function'
-        ? evaluateSylvie(d)
-        : { mens: 0, te: 0, rav: 0, score: d.score ?? 0, risque: d.risque || 'Moyen', couleur: d.couleur || 'Orange' };
+      let evalPlus = computeFallbackEval(d);
+      if (typeof evaluateSylvie === 'function') {
+        try {
+          const ev = evaluateSylvie(d);
+          if (ev && typeof ev === 'object') {
+            evalPlus = {
+              mens: safeNum(ev.mens, evalPlus.mens),
+              te: safeNum(ev.te, evalPlus.te),
+              rav: safeNum(ev.rav, evalPlus.rav),
+              score: safeNum(ev.score, evalPlus.score),
+              risque: ev.risque || evalPlus.risque,
+              couleur: ev.couleur || evalPlus.couleur
+            };
+          }
+        } catch (e) {
+          // Garder le repli calculé
+        }
+      }
+
+      currentEvalPlus = evalPlus;
 
       const comments = buildDetailedPointComments(d, evalPlus);
-      const currentDecision = d.analystDecision?.decision || (d.decision === 'Accordé' || d.decision === 'Refusé' ? d.decision : 'En cours');
+      const currentDecision = d.analystDecision?.decision
+        || (['Accordé', 'Refusé', 'Accordé sous conditions', 'Complément requis'].includes(d.decision) ? d.decision : 'En cours');
       const currentComment = d.analystDecision?.commentaire || '';
 
       document.getElementById('sp-modal-title').textContent = `Sylvie + · ${d.client} (${d.ref})`;
@@ -623,21 +776,21 @@
             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
             <span id="sp-live-status" class="text-xs font-semibold text-amber-200">Sylvie + analyse le dossier point par point...</span>
           </div>
-          <span class="text-xs font-bold text-emerald-300">${evalPlus.score}/100 · ${evalPlus.risque}</span>
+          <span id="sp-score-badge" class="text-xs font-bold text-emerald-300">${evalPlus.score}/100 · ${evalPlus.risque}</span>
         </div>
 
         <div class="grid grid-cols-3 gap-2.5 text-xs">
           <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
             <span class="text-slate-500 block">Mensualité</span>
-            <strong class="text-bank-900">${formatFCFA(evalPlus.mens)}</strong>
+            <strong id="sp-mens" class="text-bank-900">${safeFmtFCFA(evalPlus.mens)}</strong>
           </div>
           <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
             <span class="text-slate-500 block">Endettement</span>
-            <strong class="text-bank-900">${evalPlus.te.toFixed(1)} %</strong>
+            <strong id="sp-te" class="text-bank-900">${evalPlus.te.toFixed(1)} %</strong>
           </div>
           <div class="p-3 rounded-xl bg-bank-50 border border-slate-200/70">
             <span class="text-slate-500 block">Reste à vivre</span>
-            <strong class="text-bank-900">${formatFCFA(evalPlus.rav)}</strong>
+            <strong id="sp-rav" class="text-bank-900">${safeFmtFCFA(evalPlus.rav)}</strong>
           </div>
         </div>
 
@@ -684,34 +837,98 @@
           if (idx === comments.length - 1) {
             statusEl.textContent = 'Analyse complète de Sylvie + affichée.';
           }
-        }, 300 * (idx + 1));
+        }, 250 * (idx + 1));
         analysisTimers.push(timer);
       });
+
+      // Appel asynchrone Sylvie + (stress test + persistence MySQL)
+      try {
+        const res = await fetch(`${API_BASE}/api/sylvie-plus/analyser`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dossier_id: d.id,
+            revenu: d.salaire,
+            charges: d.charges,
+            montant: d.montant,
+            duree: d.duree,
+            taux_annuel: d.taux_annuel || 8.5,
+            analyste_id: activeUser?.id || null
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const ap = data?.analysePlus;
+          if (ap && typeof ap.score_sylvie_plus !== 'undefined') {
+            const scorePlus = safeNum(ap.score_sylvie_plus, evalPlus.score);
+            const teStress = safeNum(ap.taux_endettement_stresse_pct, evalPlus.te);
+            const margeSec = safeNum(ap.marge_securite_xaf, evalPlus.rav);
+            currentEvalPlus = { ...evalPlus, score: scorePlus, te: teStress, rav: margeSec };
+
+            const badge = document.getElementById('sp-score-badge');
+            const teEl = document.getElementById('sp-te');
+            const ravEl = document.getElementById('sp-rav');
+            if (badge) badge.textContent = `Sylvie+ ${scorePlus}/100 · ${ap.avis_expert_db || ap.avis_expert || evalPlus.risque}`;
+            if (teEl) teEl.textContent = `${teStress.toFixed(1)} % (stress)`;
+            if (ravEl) ravEl.textContent = `${safeFmtFCFA(margeSec)} (marge)`;
+          }
+        }
+      } catch (e) {
+        // Repli silencieux sur l'évaluation locale
+      }
     }
 
     function closeSylviePlusModal() {
       clearAnalysisTimers();
       document.getElementById('modal-sylvie-plus').classList.add('hidden');
       currentDossierId = null;
+      currentEvalPlus = null;
     }
 
-    function submitDecisionToAgent() {
+    async function submitDecisionToAgent() {
       if (!currentDossierId) return;
-      const d = demandes.find(item => item.id === currentDossierId);
+      const d = demandes.find(item => String(item.id) === String(currentDossierId));
       if (!d) return;
 
-      const evalPlus = typeof evaluateSylvie === 'function' ? evaluateSylvie(d) : null;
+      const btn = document.getElementById('sp-submit-btn');
       const decision = document.getElementById('sp-decision').value;
       const commentaire = document.getElementById('sp-commentaire').value.trim();
 
-      if (evalPlus) {
-        d.score = evalPlus.score;
-        d.risque = evalPlus.risque;
-        d.couleur = evalPlus.couleur;
+      const statutDossier = decision === 'Accordé' ? 'APPROUVE'
+        : decision === 'Refusé' ? 'REJETE'
+        : 'SOUMIS_VALIDATION';
+
+      if (btn) btn.disabled = true;
+
+      try {
+        await fetch(`${API_BASE}/api/decisions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            dossier_id: d.id,
+            decideur_id: activeUser?.id || null,
+            role_decideur: activeUser?.role || 'analystes',
+            decision,
+            montant_accorde_xaf: decision === 'Accordé' ? d.montant : 0,
+            motif: commentaire || null,
+            statut_dossier: statutDossier
+          })
+        });
+      } catch (e) {
+        console.warn('Décision enregistrée en local (API indisponible) :', e.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+
+      if (currentEvalPlus) {
+        d.score = currentEvalPlus.score;
+        d.risque = currentEvalPlus.risque;
+        d.couleur = currentEvalPlus.couleur;
         d.analysed = true;
       }
 
       d.decision = decision;
+      d.statut_dossier = statutDossier;
       d.sentToAgent = true;
       d.analystDecision = {
         decision,
@@ -719,7 +936,7 @@
         respondedAt: new Date().toISOString()
       };
 
-      saveDossiers(demandes);
+      if (typeof saveDossiers === 'function') saveDossiers(demandes);
       notifications = addNotification({
         titre: `Réponse analyste · ${d.ref}`,
         texte: `Décision "${decision}" envoyée à l'agent pour ${d.client}${commentaire ? ' — ' + commentaire : ''}.`
@@ -732,7 +949,7 @@
     }
 
     function openMessageModalForCurrentDossier() {
-      const d = demandes.find(item => item.id === currentDossierId);
+      const d = demandes.find(item => String(item.id) === String(currentDossierId));
       closeSylviePlusModal();
       switchTab('messages');
       if (d) {
@@ -749,7 +966,7 @@
       const select = document.getElementById('msg-dossier');
       const currentVal = select.value;
       select.innerHTML = '<option value="">Aucun dossier lié</option>' +
-        demandes.map(d => `<option value="${d.id}">${d.ref} — ${d.client} (${formatFCFA(d.montant)})</option>`).join('');
+        demandes.map(d => `<option value="${d.id}">${d.ref} — ${d.client} (${safeFmtFCFA(d.montant)})</option>`).join('');
       if ([...select.options].some(opt => opt.value === currentVal)) {
         select.value = currentVal;
       }
@@ -873,11 +1090,16 @@
       document.getElementById('sidebar').classList.add('-translate-x-full');
     }
 
+    async function refreshFromApi() {
+      demandes = await fetchDossiersFromApi();
+      populateDossierSelectForMail();
+      renderQueue();
+      renderAllDossiers();
+    }
+
     if (activeUser) {
-      demandes = getDossiers();
-      notifications = getNotifications();
+      notifications = typeof getNotifications === 'function' ? getNotifications() : [];
       mailMessages = getInternalMessages();
-      appAccounts = loadAppAccounts();
 
       if (activeUser.nom) {
         document.getElementById('user-name').textContent = activeUser.nom;
@@ -887,12 +1109,14 @@
         document.getElementById('user-role-mobile').textContent = activeUser.fonction;
       }
 
-      populateRecipientSelects();
-      populateDossierSelectForMail();
-      renderQueue();
-      renderAllDossiers();
-      renderInternalMessages();
       renderNotifications();
+      renderInternalMessages();
+
+      (async () => {
+        appAccounts = await loadAppAccounts();
+        populateRecipientSelects();
+        await refreshFromApi();
+      })();
     }
   </script>
 </body>
