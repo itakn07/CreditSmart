@@ -224,6 +224,31 @@ function generateNextRef(dossiers) {
   return `CS-${year}-${nextNum}`;
 }
 
+function resolveCurrentAgentId(input) {
+  if (input && input.agent_id) return input.agent_id;
+
+  const keys = ['creditsmart_user', 'currentUser', 'user', 'auth_user'];
+  for (const key of keys) {
+    try {
+      const rawSession = sessionStorage.getItem(key);
+      if (rawSession) {
+        const parsed = JSON.parse(rawSession);
+        const id = parsed?.id ?? parsed?.user?.id ?? parsed?.agent_id;
+        if (id) return id;
+      }
+      const rawLocal = localStorage.getItem(key);
+      if (rawLocal) {
+        const parsed = JSON.parse(rawLocal);
+        const id = parsed?.id ?? parsed?.user?.id ?? parsed?.agent_id;
+        if (id) return id;
+      }
+    } catch (_) {
+      // Ignore les entrées non-JSON
+    }
+  }
+  return null;
+}
+
 async function createDossier(input) {
   const dossiers = getDossiers();
   const age = parseInt(input.age, 10) || 30;
@@ -236,6 +261,8 @@ async function createDossier(input) {
   const duree = Math.max(1, parseInt(input.duree, 10) || 12);
   const taux = parseFloat(input.taux) || 10.5;
 
+  const agentId = resolveCurrentAgentId(input);
+
   const payloadApi = {
     client_nom: (input.client || input.client_nom || '').trim(),
     client_telephone: input.telephone || input.client_telephone || null,
@@ -247,7 +274,8 @@ async function createDossier(input) {
     taux_interet_annuel: taux,
     objet_credit: input.produit || input.objet_credit || 'Crédit à la consommation',
     garantie_proposee: input.garantie || input.garantie_proposee || 'Domiciliation salaire',
-    agent_id: input.agent_id || null
+    statut_dossier: 'NOUVEAU',
+    agent_id: agentId
   };
 
   let createdRow = null;
