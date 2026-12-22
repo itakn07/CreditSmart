@@ -496,10 +496,12 @@
       ? requireRole(['agent_client'])
       : { id: null, nom: 'Moukengue Paul', fonction: 'Agent clientèle' };
 
+    const resolvedAgentId = activeUser?.id ?? activeUser?.user?.id ?? activeUser?.agent_id ?? null;
+
     const currentAgent = {
-      id: activeUser?.id || null,
-      nom: activeUser?.nom || 'Moukengue Paul',
-      fonction: activeUser?.fonction || 'Agent clientèle'
+      id: resolvedAgentId,
+      nom: activeUser?.nom || activeUser?.user?.nom || 'Moukengue Paul',
+      fonction: activeUser?.fonction || activeUser?.user?.fonction || 'Agent clientèle'
     };
 
     let activePeriod = 'semaine';
@@ -507,6 +509,14 @@
     let draftAnalysis = null;
     let demandes = [];
     let notifications = [];
+
+    function getDossierRef(d) {
+      return d?.ref || d?.reference_dossier || `DOS-${d?.id ?? ''}`;
+    }
+
+    function getDossierClient(d) {
+      return d?.client || d?.client_nom || 'Client';
+    }
 
     function profileLabel(profil) {
       if (profil === 'jeune') return 'Jeune adulte';
@@ -564,8 +574,8 @@
 
       saveDossiers(demandes);
       notifications = addNotification({
-        titre: `Transmis analyste · ${d.ref}`,
-        texte: `Dossier ${d.client} (risque ${d.risque}) envoyé pour analyse profonde (Sylvie +).`
+        titre: `Transmis analyste · ${getDossierRef(d)}`,
+        texte: `Dossier ${getDossierClient(d)} (risque ${d.risque}) envoyé pour analyse profonde (Sylvie +).`
       });
 
       closeAnalyseModal();
@@ -670,12 +680,12 @@
         return `
           <tr class="hover:bg-bank-50/70 transition">
             <td class="py-3.5 px-4">
-              <p class="font-semibold text-bank-900">${d.client}</p>
-              <p class="text-[11px] text-slate-400">${d.ref} · ${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)}</p>
+              <p class="font-semibold text-bank-900">${getDossierClient(d)}</p>
+              <p class="text-[11px] text-slate-400">${getDossierRef(d)} · ${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)}</p>
             </td>
             <td class="py-3.5 px-4">
               <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
-              <p class="text-xs text-slate-400">${d.produit} · ${d.duree}m</p>
+              <p class="text-xs text-slate-400">${d.produit || d.objet_credit || 'Crédit'} · ${d.duree}m</p>
             </td>
             <td class="py-3.5 px-4">
               <div class="flex items-center flex-wrap gap-1.5">
@@ -704,7 +714,7 @@
       activeAnalysisId = id;
       draftAnalysis = null;
 
-      document.getElementById('analyse-modal-title').textContent = `Analyse Sylvie · ${d.ref} (${d.client})`;
+      document.getElementById('analyse-modal-title').textContent = `Analyse Sylvie · ${getDossierRef(d)} (${getDossierClient(d)})`;
       document.getElementById('analyse-result-box').classList.add('hidden');
       document.getElementById('btn-save-analyse').disabled = true;
       document.getElementById('btn-send-analyst-modal').classList.add('hidden');
@@ -774,13 +784,6 @@
       closeAnalyseModal();
       renderDashboard();
       renderHistory();
-      if (typeof syncDossiersFromApi === 'function') {
-        try {
-          demandes = await syncDossiersFromApi();
-          renderDashboard();
-          renderHistory();
-        } catch (_) {}
-      }
     }
 
     function closeAnalyseModal() {
@@ -794,7 +797,7 @@
       if (!d) return;
 
       const evalData = await evaluateDossier(d);
-      document.getElementById('res-modal-title').textContent = `Résultats Sylvie · ${d.client} (${d.ref})`;
+      document.getElementById('res-modal-title').textContent = `Résultats Sylvie · ${getDossierClient(d)} (${getDossierRef(d)})`;
 
       const transmissionBanner = d.sentToAnalyst
         ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
@@ -872,7 +875,6 @@
       fb.classList.remove('hidden');
     }
 
-    // Enregistrement réel dans MySQL via createDossier()
     async function saveRequest(event) {
       if (event) event.preventDefault();
 
@@ -918,7 +920,7 @@
         demandes = result.dossiers || [result.dossier, ...demandes];
         notifications = getNotifications();
 
-        showFormFeedback(`Dossier ${result.dossier.ref} enregistré dans MySQL.`);
+        showFormFeedback(`Dossier ${getDossierRef(result.dossier)} enregistré dans MySQL.`);
         resetNewRequestForm();
         renderDashboard();
         renderHistory();
@@ -982,14 +984,14 @@
             const isAnalysed = Boolean(d.analysed || typeof d.score === 'number');
             return `
               <tr class="hover:bg-bank-50/70 transition">
-                <td class="py-3.5 px-4 font-semibold text-bank-900 whitespace-nowrap">${d.ref}</td>
+                <td class="py-3.5 px-4 font-semibold text-bank-900 whitespace-nowrap">${getDossierRef(d)}</td>
                 <td class="py-3.5 px-4 font-medium text-slate-800">
-                  <p>${d.client}</p>
-                  <p class="text-[11px] text-slate-400">${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)} (${d.age} ans)</p>
+                  <p>${getDossierClient(d)}</p>
+                  <p class="text-[11px] text-slate-400">${d.sexe === 'F' ? 'Femme' : 'Homme'} · ${profileLabel(d.profil)} (${d.age || '—'} ans)</p>
                 </td>
                 <td class="py-3.5 px-4 text-slate-600">
                   <p class="font-medium text-slate-800">${formatFCFA(d.montant)}</p>
-                  <p class="text-xs text-slate-400">${d.produit} · ${d.duree} mois</p>
+                  <p class="text-xs text-slate-400">${d.produit || d.objet_credit || 'Crédit'} · ${d.duree} mois</p>
                 </td>
                 <td class="py-3.5 px-4 whitespace-nowrap">${riskBadge(d.couleur, d.risque, d.score, isAnalysed)}</td>
                 <td class="py-3.5 px-4 whitespace-nowrap">${decisionBadge(d.decision)}</td>
@@ -1049,7 +1051,7 @@
       renderHistory();
       renderNotifications();
 
-      if (typeof syncDossiersFromApi === 'function') {
+      if (typeof syncDossiersFromApi === 'function' && demandes.length === 0) {
         try {
           demandes = await syncDossiersFromApi();
           renderDashboard();
