@@ -491,6 +491,16 @@ app.post('/api/decisions', async (req, res) => {
 });
 
 
+const STATUTS_DOSSIER_AUTORISES = [
+  'NOUVEAU',
+  'PRE_SCORE_SYLVIE',
+  'EN_ANALYSE_SYLVIE_PLUS',
+  'SOUMIS_VALIDATION',
+  'APPROUVE',
+  'REJETE',
+  'AJOURNE'
+];
+
 // Route pour créer un nouveau dossier de crédit
 app.post('/api/dossiers', async (req, res) => {
   const {
@@ -518,16 +528,63 @@ app.post('/api/dossiers', async (req, res) => {
     });
   }
 
+  const revenuNum = Number(revenu_mensuel_xaf);
+  const chargesNum =
+    charges_mensuelles_xaf !== undefined && charges_mensuelles_xaf !== ''
+      ? Number(charges_mensuelles_xaf)
+      : 0;
+  const montantNum = Number(montant_demande_xaf);
+  const dureeNum = Number(duree_mois);
+  const tauxNum =
+    taux_interet_annuel !== undefined && taux_interet_annuel !== ''
+      ? Number(taux_interet_annuel)
+      : 8.5;
+
+  if (
+    Number.isNaN(revenuNum) ||
+    Number.isNaN(chargesNum) ||
+    Number.isNaN(montantNum) ||
+    Number.isNaN(dureeNum) ||
+    Number.isNaN(tauxNum)
+  ) {
+    return res.status(400).json({
+      success: false,
+      message: 'Les montants, revenus, charges, durée et taux doivent être des nombres valides.'
+    });
+  }
+
   try {
+    // Résolution sécurisée de agent_id (NOT NULL dans dossiers_credit)
+    let agentFinal = Number(agent_id) || Number(req.user?.id) || null;
+
+    if (!agentFinal) {
+      const [agents] = await pool.query(
+        `SELECT id FROM utilisateurs WHERE role = 'agent_client' ORDER BY id ASC LIMIT 1`
+      );
+      agentFinal = agents[0]?.id || null;
+    }
+
+    if (!agentFinal) {
+      return res.status(400).json({
+        success: false,
+        message: 'Aucun utilisateur agent_client trouvé pour rattacher agent_id.'
+      });
+    }
+
     const datePart = new Date().toISOString().slice(0, 10).replace(/-/g, '');
     const randPart = Math.floor(1000 + Math.random() * 9000);
     const refFinale = reference_dossier
       ? String(reference_dossier).trim()
       : `DOS-${datePart}-${randPart}`;
 
-    const statutFinal = statut_dossier
-      ? String(statut_dossier).trim()
-      : 'EN_ATTENTE';
+    const statutNettoye = statut_dossier
+      ? String(statut_dossier).trim().toUpperCase()
+      : 'NOUVEAU';
+    const statutFinal = STATUTS_DOSSIER_AUTORISES.includes(statutNettoye)
+      ? statutNettoye
+      : 'NOUVEAU';
+
+    const clientNomClean = String(client_nom).trim();
 
     const [result] = await pool.query(
       `INSERT INTO dossiers_credit (
@@ -549,22 +606,18 @@ app.post('/api/dossiers', async (req, res) => {
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         refFinale,
-        String(client_nom).trim(),
+        clientNomClean,
         client_telephone ? String(client_telephone).trim() : null,
         type_emprunteur ? String(type_emprunteur).trim() : null,
-        Number(revenu_mensuel_xaf),
-        charges_mensuelles_xaf !== undefined && charges_mensuelles_xaf !== ''
-          ? Number(charges_mensuelles_xaf)
-          : 0,
-        Number(montant_demande_xaf),
-        Number(duree_mois),
-        taux_interet_annuel !== undefined && taux_interet_annuel !== ''
-          ? Number(taux_interet_annuel)
-          : 8.5,
+        revenuNum,
+        chargesNum,
+        montantNum,
+        dureeNum,
+        tauxNum,
         objet_credit ? String(objet_credit).trim() : null,
         garantie_proposee ? String(garantie_proposee).trim() : null,
         statutFinal,
-        agent_id || null,
+        agentFinal,
         analyste_id || null,
         chef_service_id || null
       ]
@@ -576,19 +629,14 @@ app.post('/api/dossiers', async (req, res) => {
       dossier: {
         id: result.insertId,
         reference_dossier: refFinale,
-        client_nom: String(client_nom).trim(),
-        revenu_mensuel_xaf: Number(revenu_mensuel_xaf),
-        charges_mensuelles_xaf:
-          charges_mensuelles_xaf !== undefined && charges_mensuelles_xaf !== ''
-            ? Number(charges_mensuelles_xaf)
-            : 0,
-        montant_demande_xaf: Number(montant_demande_xaf),
-        duree_mois: Number(duree_mois),
-        taux_interet_annuel:
-          taux_interet_annuel !== undefined && taux_interet_annuel !== ''
-            ? Number(taux_interet_annuel)
-            : 8.5,
-        statut_dossier: statutFinal
+        client_nom: clientNomClean,
+        revenu_mensuel_xaf: revenuNum,
+        charges_mensuelles_xaf: chargesNum,
+        montant_demande_xaf: montantNum,
+        duree_mois: dureeNum,
+        taux_interet_annuel: tauxNum,
+        statut_dossier: statutFinal,
+        agent_id: agentFinal
       }
     });
   } catch (err) {
